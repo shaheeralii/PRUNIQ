@@ -39,7 +39,14 @@ fn dumpsys_state(pkg: &str, enabled_code: i32) -> String {
 fn test_storage_and_device() -> (Storage, String) {
     let storage = Storage::open_in_memory().expect("in-memory sqlite");
     let dev = storage
-        .upsert_device_profile(None, Some("samsung"), Some("SM-A528B"), Some("a52sxq"), Some("14"), Some(34))
+        .upsert_device_profile(
+            None,
+            Some("samsung"),
+            Some("SM-A528B"),
+            Some("a52sxq"),
+            Some("14"),
+            Some(34),
+        )
         .expect("device profile");
     (storage, dev.device_id)
 }

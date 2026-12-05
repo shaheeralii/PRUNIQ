@@ -65,7 +65,10 @@ async fn full_device_specs_parses_all_probes_and_handles_missing_battery_gracefu
         .expect("specs should succeed even when one probe fails");
 
     assert_eq!(specs.serial, "SECOND_AUTH_DEV");
-    assert_eq!(specs.identification.manufacturer.as_deref(), Some("samsung"));
+    assert_eq!(
+        specs.identification.manufacturer.as_deref(),
+        Some("samsung")
+    );
     assert_eq!(specs.identification.codename.as_deref(), Some("a52sxq"));
     assert_eq!(specs.identification.api_level, Some(34));
     assert_eq!(
@@ -75,7 +78,10 @@ async fn full_device_specs_parses_all_probes_and_handles_missing_battery_gracefu
     assert_eq!(specs.hardware.cpu.core_count, Some(2));
     assert_eq!(specs.hardware.memory.total_kb, Some(6_144_000));
     assert_eq!(specs.hardware.internal_storage.use_percent, Some(42));
-    assert_eq!(specs.hardware.display.physical_size.as_deref(), Some("1080x2400"));
+    assert_eq!(
+        specs.hardware.display.physical_size.as_deref(),
+        Some("1080x2400")
+    );
     assert_eq!(specs.hardware.display.physical_density, Some(420));
     assert_eq!(specs.hardware.battery.level, None);
     assert_eq!(specs.warnings.len(), 1);
@@ -191,7 +197,10 @@ package:com.vendor.oemdiag
         },
     );
     assert_eq!(disabled_oem.len(), 1);
-    assert_eq!(disabled_oem[0].package_name, "com.samsung.android.bixby.agent");
+    assert_eq!(
+        disabled_oem[0].package_name,
+        "com.samsung.android.bixby.agent"
+    );
 }
 
 #[tokio::test]
@@ -216,7 +225,10 @@ async fn targeted_dumpsys_package_details_parses_configured_state_and_rejects_ba
     .expect("targeted inspection should succeed");
 
     assert_eq!(details.version_name.as_deref(), Some("3.2.10"));
-    assert_eq!(details.configured_state, ConfiguredPackageState::DisabledUser);
+    assert_eq!(
+        details.configured_state,
+        ConfiguredPackageState::DisabledUser
+    );
     assert_eq!(details.configured_state_code, Some(3));
 
     let bad = inspect_package_details(

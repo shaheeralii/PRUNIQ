@@ -31,8 +31,10 @@ fn ok_out(stdout: impl Into<String>) -> Result<ProcessOutput, AdtError> {
 }
 
 fn sample_devices() -> Vec<AdbDevice> {
-    parse_devices_long("List of devices attached\nR58M91234AB device model:SM_A528B transport_id:1\n")
-        .expect("devices fixture")
+    parse_devices_long(
+        "List of devices attached\nR58M91234AB device model:SM_A528B transport_id:1\n",
+    )
+    .expect("devices fixture")
 }
 
 fn dumpsys_state(pkg: &str, enabled_code: i32) -> String {
@@ -72,7 +74,13 @@ fn migrations_are_idempotent_and_persist_across_reopen() {
             installed_for_user: Some(true),
         };
         storage
-            .capture_baseline_if_absent(&dev.device_id, 0, "com.example.persist", &state, Some("14"))
+            .capture_baseline_if_absent(
+                &dev.device_id,
+                0,
+                "com.example.persist",
+                &state,
+                Some("14"),
+            )
             .expect("baseline");
 
         storage
@@ -110,7 +118,8 @@ fn migrations_are_idempotent_and_persist_across_reopen() {
 }
 
 #[tokio::test]
-async fn timeout_fault_injection_persists_uncertain_and_reconciles_to_succeeded_via_read_only_probe() {
+async fn timeout_fault_injection_persists_uncertain_and_reconciles_to_succeeded_via_read_only_probe(
+) {
     let devices = sample_devices();
     let adb = Path::new("adb.exe");
     let pkg = "com.example.timeout";
@@ -135,7 +144,14 @@ async fn timeout_fault_injection_persists_uncertain_and_reconciles_to_succeeded_
     let locks = DeviceLockManager::new();
     let storage = Storage::open_in_memory().expect("db");
     let dev = storage
-        .upsert_device_profile(None, Some("samsung"), Some("SM-A528B"), Some("a52sxq"), Some("14"), Some(34))
+        .upsert_device_profile(
+            None,
+            Some("samsung"),
+            Some("SM-A528B"),
+            Some("a52sxq"),
+            Some("14"),
+            Some(34),
+        )
         .expect("dev");
 
     let exec_res = execute_package_operations(
@@ -164,7 +180,10 @@ async fn timeout_fault_injection_persists_uncertain_and_reconciles_to_succeeded_
     .expect("execute");
 
     let op_id = exec_res.results[0].operation_id.clone();
-    assert_eq!(exec_res.results[0].status, OperationStatus::UncertainTimeout);
+    assert_eq!(
+        exec_res.results[0].status,
+        OperationStatus::UncertainTimeout
+    );
 
     // Reconcile strictly via read-only dumpsys inspection (no retry mutation!)
     let reconciled = reconcile_uncertain_operation(
@@ -221,7 +240,14 @@ async fn disconnect_fault_injection_reconciles_as_mismatch_when_device_unchanged
     let locks = DeviceLockManager::new();
     let storage = Storage::open_in_memory().expect("db");
     let dev = storage
-        .upsert_device_profile(None, Some("samsung"), Some("SM-A528B"), Some("a52sxq"), Some("14"), Some(34))
+        .upsert_device_profile(
+            None,
+            Some("samsung"),
+            Some("SM-A528B"),
+            Some("a52sxq"),
+            Some("14"),
+            Some(34),
+        )
         .expect("dev");
 
     let exec_res = execute_package_operations(
@@ -250,7 +276,10 @@ async fn disconnect_fault_injection_reconciles_as_mismatch_when_device_unchanged
     .expect("execute");
 
     assert!(exec_res.aborted_early_reason.is_some());
-    assert_eq!(exec_res.results[0].status, OperationStatus::UncertainTimeout);
+    assert_eq!(
+        exec_res.results[0].status,
+        OperationStatus::UncertainTimeout
+    );
     // Sanitized error in DB must never contain the raw serial!
     assert!(!exec_res.results[0]
         .error_message
@@ -277,7 +306,14 @@ async fn disconnect_fault_injection_reconciles_as_mismatch_when_device_unchanged
 fn diagnostic_export_redacts_serials_and_user_paths() {
     let storage = Storage::open_in_memory().expect("db");
     let dev = storage
-        .upsert_device_profile(None, Some("Google"), Some("Pixel 7"), Some("panther"), Some("14"), Some(34))
+        .upsert_device_profile(
+            None,
+            Some("Google"),
+            Some("Pixel 7"),
+            Some("panther"),
+            Some("14"),
+            Some(34),
+        )
         .expect("dev");
 
     storage
