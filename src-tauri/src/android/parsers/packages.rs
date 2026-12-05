@@ -14,7 +14,9 @@ pub fn parse_pm_list_packages_line(raw_line: &str) -> Option<(String, Option<Str
     }
 
     let (pkg, apk_path) = match rest.rsplit_once('=') {
-        Some((path, pkg_name)) if !path.is_empty() => (pkg_name.trim(), Some(path.trim().to_string())),
+        Some((path, pkg_name)) if !path.is_empty() => {
+            (pkg_name.trim(), Some(path.trim().to_string()))
+        }
         _ => (rest.trim(), None),
     };
 
@@ -86,7 +88,8 @@ pub fn parse_dumpsys_package(
         if let Some(after_user) = line.strip_prefix("User ") {
             if let Some((uid_str, rest)) = after_user.split_once(':') {
                 if let Ok(uid) = uid_str.trim().parse::<u32>() {
-                    let matches_target = target_user_id.map_or(observed_user_id.is_none(), |t| t == uid);
+                    let matches_target =
+                        target_user_id.map_or(observed_user_id.is_none(), |t| t == uid);
                     if matches_target {
                         observed_user_id = Some(uid);
                         if let Some(installed) = extract_key_value(rest, "installed=") {

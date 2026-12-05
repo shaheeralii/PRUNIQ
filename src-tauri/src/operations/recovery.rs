@@ -27,11 +27,12 @@ pub async fn reconcile_uncertain_operation<R: ProcessRunner>(
     let verified = verify_authorized_device(serial, discovered_devices)?;
     let target_serial = verified.serial.clone();
 
-    let (op, target_token) = storage
-        .get_operation_by_id(operation_id)?
-        .ok_or_else(|| AdtError::OperationNotFound {
-            operation_id: operation_id.to_string(),
-        })?;
+    let (op, target_token) =
+        storage
+            .get_operation_by_id(operation_id)?
+            .ok_or_else(|| AdtError::OperationNotFound {
+                operation_id: operation_id.to_string(),
+            })?;
 
     let _device_guard = lock_manager.try_lock_device(&target_serial)?;
 

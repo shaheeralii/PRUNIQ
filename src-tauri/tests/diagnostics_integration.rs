@@ -1,15 +1,15 @@
 use std::fs;
 use std::path::Path;
 
-use adt_lib::adb::device_discovery::parse_devices_long;
-use adt_lib::adb::process_runner::mock::MockProcessRunner;
-use adt_lib::adb::process_runner::ProcessOutput;
-use adt_lib::adb::service::AdbService;
-use adt_lib::android::diagnostics::{
+use pruniq_lib::adb::device_discovery::parse_devices_long;
+use pruniq_lib::adb::process_runner::mock::MockProcessRunner;
+use pruniq_lib::adb::process_runner::ProcessOutput;
+use pruniq_lib::adb::service::AdbService;
+use pruniq_lib::android::diagnostics::{
     capture_memory_snapshot, compare_memory_snapshots, get_storage_diagnostics,
 };
-use adt_lib::core::errors::AdtError;
-use adt_lib::core::models::AdbDevice;
+use pruniq_lib::core::errors::AdtError;
+use pruniq_lib::core::models::AdbDevice;
 
 fn read_fixture(filename: &str) -> String {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -90,13 +90,19 @@ Total RAM: 5,734,400K (status normal)
     assert_eq!(cmp.cached_delta_kb, Some(50_000));
     assert_eq!(cmp.used_estimated_delta_kb, Some(-150_000));
     assert_eq!(cmp.process_count_delta, Some(-3));
-    assert_eq!(cmp.top_process_deltas[0].process_name, "com.example.backgroundapp");
+    assert_eq!(
+        cmp.top_process_deltas[0].process_name,
+        "com.example.backgroundapp"
+    );
     assert_eq!(cmp.top_process_deltas[0].delta_kb, -112_500);
     assert!(!cmp.interpretation_notes.is_empty());
 
     // Audit strictly read-only invocations: never runs force-stop or kill.
     for inv in service.runner().invocations() {
-        assert!(!inv.args.iter().any(|a| a.contains("force-stop") || a == "kill"));
+        assert!(!inv
+            .args
+            .iter()
+            .any(|a| a.contains("force-stop") || a == "kill"));
     }
 }
 

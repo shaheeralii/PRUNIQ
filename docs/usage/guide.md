@@ -1,55 +1,63 @@
 # PRUNIQ Usage Guide
 
-## 1. Enable Wired USB Debugging
+## 1. Prepare your phone
 
-1. On Android, open **Settings -> About phone** and tap **Build number** seven times to enable **Developer options**.
-2. Open **Settings -> Developer options** and enable **USB debugging**.
-3. Connect the phone to your Windows PC over USB, unlock the screen, and tap **Allow** on the RSA debugging authorization dialog.
+1. Open **Settings → About phone** and tap **Build number** seven times to unlock **Developer options**.
+2. Open **Settings → Developer options** and turn on **USB debugging**.
+3. Connect the phone to your PC with a data-capable USB cable, unlock it, and tap **Allow** on the USB debugging prompt.
 
-> Wireless ADB debugging is not implemented; use a wired USB cable.
+> Wireless debugging is not supported. Use a USB cable.
 
-## 2. Connect & Select Your Target Device
+## 2. Set up ADB and select your phone
 
-1. Open **Devices & ADB**. PRUNIQ checks `PATH` (or your saved custom `adb.exe` path) and verifies `adb version`.
-2. Click **Refresh Devices** to run `adb devices -l` and inspect each device state (`device`, `unauthorized`, `offline`, `no permissions`).
-3. Click **Select Device** on an authorized (`device`) entry. Every device-scoped backend command explicitly validates and targets that serial.
+1. Open **Devices**. If PRUNIQ cannot find ADB, click **Download & set up ADB**. If you already have ADB, PRUNIQ uses it automatically (a path you enter, then `PATH`, then PRUNIQ's own downloaded copy).
+2. Click **Refresh** and choose your phone with **Select**. Phones that show `unauthorized` need you to tap **Allow** on the phone first.
+3. PRUNIQ opens **Applications** and scans automatically. You can turn this off in **Settings**.
 
-## 3. Inspect Device Specs, Capabilities & User Scope
+## 3. Review the device
 
-Open **Device Specs** to review hardware specs, the read-only capability matrix (`pm help`, `cmd package help`, `am help`), and detected Android user profiles (`am get-current-user`, `pm list users`).
+**Device** shows detailed, read-only specs grouped into Processor & graphics, Memory, Storage, Display, Battery, Software and Security. Details a phone does not report are simply left out. **Copy specs** copies a plain-text report (without the serial number). **Technical details** has identifiers and which package commands your phone supports.
 
-- Select an explicit Android User ID (for example, `User 0`) in **Target User Scope** before modifying packages. PRUNIQ never silently assumes User 0 if detection fails.
+If the phone has more than one Android user profile (or none could be detected), pick the profile PRUNIQ should work on. PRUNIQ never assumes User 0.
 
-## 4. Scan Applications & Review Recommendations
+## 4. Browse and review apps
 
-1. Open **Applications** and click **Scan Packages**. PRUNIQ runs up to five bulk `pm list packages` calls (never per-app `dumpsys` loops).
-2. Search by label or package ID, and filter by risk, origin, effective state, partition, or updated-system flag.
-3. Select a row to open **Package Inspector**. Click **Inspect dumpsys** to query live version, `codePath`, and per-user configured state (`0` DEFAULT through `4` DISABLED_UNTIL_USED).
-4. Review **Recommendation & Evidence**. Unknown packages default to `Unknown / Unverified` and are never treated as safe to disable.
+In **Applications**:
 
-## 5. Guarded Package Operations & Restoration
+- Search by name or package ID (press `/` to jump to the search box).
+- Filter by recommendation (Recommended, Caution, Do not disable, Unknown) and by state (Any, Enabled, Disabled). **Filters** adds origin, partition and updated-system-app filters.
+- Select an app to see what it does, what stops working if you disable it, and how reliable the recommendation is.
 
-1. Choose **Disable**, **Enable**, **Restore Original**, **Undo Last**, or **Restore Default** (shown only when `pm default-state` was detected as supported) for a single app or checked selection.
-2. Inspect the **Review & Confirm Package Operations** dialog:
-   - Immutable core components (14 guarded packages) and the active or sole detected launcher/keyboard are blocked from Disable automatically.
-   - Verify the target serial and explicit Android User ID before clicking **Confirm & Execute**.
-3. Before each mutation, PRUNIQ saves an immutable **Initial Toolkit Baseline** (once per device/user/package) and a **Pre-Operation** snapshot to local SQLite, then verifies live post-operation state via `dumpsys package` (with `pm list packages -d` fallback).
-4. Review restoration fidelity honestly: PRUNIQ distinguishes `exact` restoration from `effective_match_only` when rootless ADB cannot reproduce an exact configured code (such as `DISABLED (2)` or `DEFAULT (0)` without `pm default-state`).
+The recommendations are community-reported and have not been tested on a device by the maintainers, so treat them as guidance and check anything you are unsure about. An app with no recommendation shows as **Unknown** and is never treated as safe to disable.
 
-## 6. Timeout & Disconnect Recovery
+## 5. Disable, enable and undo
 
-PRUNIQ never auto-retries timed-out or disconnected mutations:
+1. Use **Disable** or **Enable** on a single app, or tick several apps and use the bar above the list.
+2. A confirmation dialog shows exactly what will change. Core Android components and your active launcher and keyboard are blocked automatically.
+3. Before every change PRUNIQ saves the app's original state and a snapshot, then checks on the phone that the change really happened.
+4. Use **Undo last** or **Restore original** to go back. Under **Technical details**, **Reset to Android default state** restores an app's factory state where the phone supports it.
+
+PRUNIQ is honest about restoring: it tells you when the original state can only be matched in effect rather than exactly (a limit of using ADB without root).
+
+## 6. Help inside the app
+
+The **Help** page covers ADB setup (including installing ADB yourself), preparing your phone and fixing common problems such as a phone that does not appear, `unauthorized` or `offline` devices and ADB start-up errors. It also has a **Restart ADB** button. Error messages include a **Troubleshoot** button that opens it.
+
+## 7. If something goes wrong
+
+PRUNIQ never retries a change that timed out or was interrupted by a disconnect.
 
 1. Open **History & Undo**. Interrupted entries are marked `uncertain_timeout`.
-2. Reconnect and select the device, then click **Verify Live State** on the interrupted entry.
-3. PRUNIQ runs a strictly read-only live check under the per-device lock and updates SQLite history to `succeeded` or `verification_mismatch`.
+2. Reconnect and select the phone, then click **Verify Live State** on that entry.
+3. PRUNIQ reads the real state from the phone and updates the entry.
 
-## 7. Read-Only Memory & Storage Diagnostics
+## 8. Memory and storage checks
 
-Open **Memory & Storage** to:
-- Capture session-scoped (in-memory) read-only RAM snapshots (`/proc/meminfo`, `dumpsys meminfo`, `ps -A` with legacy `ps` fallback) without killing or force-stopping processes, and compare any two snapshots. Memory fluctuates naturally and disabling apps does not guarantee higher free RAM.
-- Inspect `/data` and mounted partitions via `df -k`. Disabling preinstalled system apps does **not** remove factory APKs from read-only `/system`, `/product`, or `/vendor` partitions.
+**Memory & Storage** takes read-only RAM snapshots you can compare, and shows how full each partition is. These checks never kill or stop apps.
 
-## 8. Settings & Redacted Diagnostics
+- Android uses free RAM for caching, so free memory moves around naturally and disabling an app does not guarantee more of it.
+- Disabling a preinstalled app does not delete its files from the read-only system partitions, so it frees little or no storage.
 
-Open **Settings** to save a custom `adb.exe` path, toggle optional auto-scan on device select, view offline rule database counts, or generate and download a local privacy-redacted JSON diagnostic bundle.
+## 9. Settings
+
+**Settings** lets you set your own `adb.exe` path, turn automatic scanning on or off, see the rule database version, and create a redacted diagnostic report for troubleshooting (serials and your Windows user name are removed, and nothing is sent anywhere).

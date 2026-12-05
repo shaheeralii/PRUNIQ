@@ -3,6 +3,7 @@ import { AlertBanner } from "../../components/feedback/AlertBanner";
 import { IconDownload } from "../../components/shared/Icons";
 import type { AppSettings, DiagnosticBundle } from "../../types/history";
 import type { RuleDatabaseSummary } from "../../types/rules";
+import { formatAppVersion } from "../../lib/version";
 import styles from "./SettingsPanel.module.css";
 
 interface SettingsPanelProps {
@@ -55,7 +56,7 @@ export function SettingsPanel({
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `adt-diagnostics-redacted-${diagnosticBundle.exportedAtMs}.json`;
+    link.download = `pruniq-diagnostics-redacted-${diagnosticBundle.exportedAtMs}.json`;
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -65,9 +66,16 @@ export function SettingsPanel({
   return (
     <div className={styles.stack}>
       <section className={styles.card}>
+        <h2 className={styles.heading}>PRUNIQ {formatAppVersion()}</h2>
+        <p className={styles.muted}>
+          Offline-first Android package manager over ADB. Changes are reversible and nothing leaves this computer.
+        </p>
+      </section>
+
+      <section className={styles.card}>
         <h2 className={styles.heading}>Local Application Settings</h2>
         <p className={styles.muted}>
-          Settings are saved locally in SQLite. ADT operates offline-first and never uploads device inventories or telemetry.
+          Settings are saved locally on this computer.
         </p>
 
         {savedNotice && (
@@ -86,7 +94,7 @@ export function SettingsPanel({
             id="settings-adb-path"
             type="text"
             className={styles.input}
-            placeholder="Leave empty to detect adb via system PATH"
+            placeholder="Leave empty to use ADB from PATH or the copy PRUNIQ downloaded"
             value={adbPath}
             onChange={(e) => setAdbPath(e.target.value)}
           />
@@ -136,27 +144,33 @@ export function SettingsPanel({
 
       {ruleDbSummary && (
         <section className={styles.card}>
-          <h2 className={styles.heading}>Offline Recommendation Rule Database</h2>
+          <h2 className={styles.heading}>Recommendation database</h2>
           <p className={styles.muted}>
-            Version <strong>{ruleDbSummary.databaseVersion}</strong> (schema v
-            {ruleDbSummary.schemaVersion}):{" "}
-            <strong>{ruleDbSummary.activeRules}</strong> active rules (
-            <strong>{ruleDbSummary.verifiedRules}</strong> verified,{" "}
-            <strong>{ruleDbSummary.communityReportedRules}</strong>{" "}
-            community-reported, <strong>{ruleDbSummary.draftRules}</strong>{" "}
-            draft, <strong>{ruleDbSummary.deprecatedRules}</strong> deprecated).
+            Version <strong>{ruleDbSummary.databaseVersion}</strong> ·{" "}
+            <strong>{ruleDbSummary.activeRules}</strong> rules
+            {ruleDbSummary.verifiedRules > 0 && (
+              <>
+                {" "}
+                · <strong>{ruleDbSummary.verifiedRules}</strong> verified
+              </>
+            )}
+            {ruleDbSummary.communityReportedRules > 0 && (
+              <>
+                {" "}
+                · <strong>{ruleDbSummary.communityReportedRules}</strong> community-reported
+              </>
+            )}
+            . Bundled with the app and works offline.
           </p>
         </section>
       )}
 
       <section className={styles.card}>
-        <h2 className={styles.heading}>Privacy-Aware Diagnostic Export</h2>
-        <ul className={styles.list}>
-          <li>Raw hardware ADB serials are never stored and are replaced with [REDACTED_SERIAL].</li>
-          <li>OS user profile folder names (for example, C:\Users\name) are replaced with [REDACTED].</li>
-          <li>Raw shell command strings are omitted; only structured action records are exported.</li>
-          <li>Export runs strictly on demand and remains local to your machine.</li>
-        </ul>
+        <h2 className={styles.heading}>Diagnostic export</h2>
+        <p className={styles.muted}>
+          Creates a local report for troubleshooting. Device serials and your
+          Windows user name are redacted, and nothing is sent anywhere.
+        </p>
 
         <div className={styles.row}>
           <button

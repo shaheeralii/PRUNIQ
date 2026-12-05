@@ -34,11 +34,24 @@
   --status-err-text: #f87171;
   --status-err-border: rgba(239, 68, 68, 0.34);
 
+  --on-accent: #04130d;
+  --on-accent-hover: #ffffff;
+  --accent-glow: rgba(16, 185, 129, 0.7);
+  --status-warn-solid: #f59e0b;
+  --status-err-solid: #ef4444;
+  --status-err-bg-strong: rgba(239, 68, 68, 0.22);
+  --overlay: rgba(5, 7, 10, 0.78);
+
+  --btn-padding: 7px 13px;
+  --control-padding: 7px 10px;
+  --card-padding: 16px 18px;
+
   --radius-sm: 4px;
   --radius: 6px;
   --radius-lg: 8px;
 
   --shadow-modal: 0 24px 60px rgba(0, 0, 0, 0.65);
+  --shadow-popover: 0 12px 32px rgba(0, 0, 0, 0.55);
 
   --font-sans: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
   --font-mono: "Cascadia Code", "JetBrains Mono", Consolas, ui-monospace, SFMono-Regular, monospace;
@@ -71,6 +84,11 @@ input,
 select {
   font: inherit;
   color: inherit;
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--accent);
 }
 
 :focus-visible {

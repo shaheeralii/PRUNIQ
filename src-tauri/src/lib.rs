@@ -47,10 +47,12 @@ pub struct AppState {
     pub rule_engine: RuleEngine,
     pub device_locks: DeviceLockManager,
     pub storage: Storage,
+    /// Folder where PRUNIQ keeps the Platform-Tools it downloaded on the user's request.
+    pub managed_tools_dir: PathBuf,
 }
 
 impl AppState {
-    pub fn new(storage: Storage) -> Self {
+    pub fn new(storage: Storage, managed_tools_dir: PathBuf) -> Self {
         let initial_custom_adb = storage
             .get_settings()
             .ok()
@@ -69,6 +71,7 @@ impl AppState {
                 .expect("bundled package-rules/rules.json must be valid"),
             device_locks: DeviceLockManager::new(),
             storage,
+            managed_tools_dir,
         }
     }
 }
@@ -78,14 +81,16 @@ pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
             let data_dir = app.path().app_data_dir()?;
-            let db_path = data_dir.join("adt.db");
-            let storage = Storage::open(&db_path)
-                .map_err(|err| std::io::Error::other(err.to_string()))?;
-            app.manage(AppState::new(storage));
+            let db_path = data_dir.join("pruniq.db");
+            let storage =
+                Storage::open(&db_path).map_err(|err| std::io::Error::other(err.to_string()))?;
+            app.manage(AppState::new(storage, data_dir.join("platform-tools")));
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
             commands::adb::detect_adb,
+            commands::adb::install_platform_tools,
+            commands::adb::restart_adb,
             commands::adb::list_devices,
             commands::adb::get_basic_device_info,
             commands::device::get_device_specs,
@@ -112,5 +117,5 @@ pub fn run() {
             commands::diagnostics::get_performance_metrics,
         ])
         .run(tauri::generate_context!())
-        .expect("error while running Android Debloating Toolkit");
+        .expect("error while running PRUNIQ");
 }

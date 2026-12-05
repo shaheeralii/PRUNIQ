@@ -49,6 +49,8 @@ impl PackageListFilter {
 pub enum AdbReadOnlyCommand {
     Version,
     DevicesLong,
+    StartServer,
+    KillServer,
     GetProp {
         serial: String,
         property: AllowedDeviceProperty,
@@ -87,6 +89,18 @@ pub enum AdbReadOnlyCommand {
         serial: String,
     },
     KernelVersion {
+        serial: String,
+    },
+    CpuMaxFrequencies {
+        serial: String,
+    },
+    SurfaceFlingerDump {
+        serial: String,
+    },
+    DisplayDumpsys {
+        serial: String,
+    },
+    GetEnforce {
         serial: String,
     },
     PmHelp {
@@ -131,7 +145,7 @@ pub enum AdbReadOnlyCommand {
 impl AdbReadOnlyCommand {
     pub fn target_serial(&self) -> Option<&str> {
         match self {
-            Self::Version | Self::DevicesLong => None,
+            Self::Version | Self::DevicesLong | Self::StartServer | Self::KillServer => None,
             Self::GetProp { serial, .. }
             | Self::GetAllProps { serial }
             | Self::ReadProcMeminfo { serial }
@@ -145,6 +159,10 @@ impl AdbReadOnlyCommand {
             | Self::WindowDensity { serial }
             | Self::BatteryDumpsys { serial }
             | Self::KernelVersion { serial }
+            | Self::CpuMaxFrequencies { serial }
+            | Self::SurfaceFlingerDump { serial }
+            | Self::DisplayDumpsys { serial }
+            | Self::GetEnforce { serial }
             | Self::PmHelp { serial }
             | Self::CmdPackageHelp { serial }
             | Self::AmHelp { serial }
@@ -164,6 +182,8 @@ impl AdbReadOnlyCommand {
         match self {
             Self::Version => "adb version",
             Self::DevicesLong => "adb devices -l",
+            Self::StartServer => "adb start-server",
+            Self::KillServer => "adb kill-server",
             Self::GetProp { property, .. } => match property {
                 AllowedDeviceProperty::Manufacturer => "adb shell getprop ro.product.manufacturer",
                 AllowedDeviceProperty::Model => "adb shell getprop ro.product.model",
@@ -184,6 +204,10 @@ impl AdbReadOnlyCommand {
             Self::WindowDensity { .. } => "adb shell wm density",
             Self::BatteryDumpsys { .. } => "adb shell dumpsys battery",
             Self::KernelVersion { .. } => "adb shell uname -r",
+            Self::CpuMaxFrequencies { .. } => "adb shell cat cpuinfo_max_freq",
+            Self::SurfaceFlingerDump { .. } => "adb shell dumpsys SurfaceFlinger",
+            Self::DisplayDumpsys { .. } => "adb shell dumpsys display",
+            Self::GetEnforce { .. } => "adb shell getenforce",
             Self::PmHelp { .. } => "adb shell pm help",
             Self::CmdPackageHelp { .. } => "adb shell cmd package help",
             Self::AmHelp { .. } => "adb shell am help",
@@ -209,6 +233,8 @@ impl AdbReadOnlyCommand {
         match self {
             Self::Version => Ok(vec!["version".to_string()]),
             Self::DevicesLong => Ok(vec!["devices".to_string(), "-l".to_string()]),
+            Self::StartServer => Ok(vec!["start-server".to_string()]),
+            Self::KillServer => Ok(vec!["kill-server".to_string()]),
             Self::GetProp { serial, property } => Ok(vec![
                 "-s".to_string(),
                 serial.clone(),
@@ -228,6 +254,18 @@ impl AdbReadOnlyCommand {
             Self::WindowDensity { serial } => Ok(shell_args(serial, &["wm", "density"])),
             Self::BatteryDumpsys { serial } => Ok(shell_args(serial, &["dumpsys", "battery"])),
             Self::KernelVersion { serial } => Ok(shell_args(serial, &["uname", "-r"])),
+            Self::CpuMaxFrequencies { serial } => Ok(shell_args(
+                serial,
+                &[
+                    "cat",
+                    "/sys/devices/system/cpu/cpu*/cpufreq/cpuinfo_max_freq",
+                ],
+            )),
+            Self::SurfaceFlingerDump { serial } => {
+                Ok(shell_args(serial, &["dumpsys", "SurfaceFlinger"]))
+            }
+            Self::DisplayDumpsys { serial } => Ok(shell_args(serial, &["dumpsys", "display"])),
+            Self::GetEnforce { serial } => Ok(shell_args(serial, &["getenforce"])),
             Self::PmHelp { serial } => Ok(shell_args(serial, &["pm", "help"])),
             Self::CmdPackageHelp { serial } => Ok(shell_args(serial, &["cmd", "package", "help"])),
             Self::AmHelp { serial } => Ok(shell_args(serial, &["am", "help"])),
@@ -398,6 +436,44 @@ mod tests {
     use super::*;
 
     #[test]
+    fn server_control_and_spec_probe_commands_build_exact_args() {
+        assert_eq!(
+            AdbReadOnlyCommand::StartServer.build_args().unwrap(),
+            vec!["start-server"]
+        );
+        assert_eq!(
+            AdbReadOnlyCommand::KillServer.build_args().unwrap(),
+            vec!["kill-server"]
+        );
+        let serial = "R58M91234AB".to_string();
+        assert_eq!(
+            AdbReadOnlyCommand::GetEnforce {
+                serial: serial.clone()
+            }
+            .build_args()
+            .unwrap(),
+            vec!["-s", "R58M91234AB", "shell", "getenforce"]
+        );
+        assert_eq!(
+            AdbReadOnlyCommand::DisplayDumpsys {
+                serial: serial.clone()
+            }
+            .build_args()
+            .unwrap(),
+            vec!["-s", "R58M91234AB", "shell", "dumpsys", "display"]
+        );
+        assert_eq!(
+            AdbReadOnlyCommand::CpuMaxFrequencies { serial }
+                .build_args()
+                .unwrap()
+                .last()
+                .map(String::as_str),
+            Some("/sys/devices/system/cpu/cpu*/cpufreq/cpuinfo_max_freq")
+        );
+        assert!(AdbReadOnlyCommand::StartServer.target_serial().is_none());
+    }
+
+    #[test]
     fn builds_version_args() {
         let args = AdbReadOnlyCommand::Version
             .build_args()
@@ -416,9 +492,15 @@ mod tests {
     #[test]
     fn builds_allowlisted_getprop_args_with_explicit_serial() {
         let cases = [
-            (AllowedDeviceProperty::Manufacturer, "ro.product.manufacturer"),
+            (
+                AllowedDeviceProperty::Manufacturer,
+                "ro.product.manufacturer",
+            ),
             (AllowedDeviceProperty::Model, "ro.product.model"),
-            (AllowedDeviceProperty::AndroidVersion, "ro.build.version.release"),
+            (
+                AllowedDeviceProperty::AndroidVersion,
+                "ro.build.version.release",
+            ),
             (AllowedDeviceProperty::ApiLevel, "ro.build.version.sdk"),
         ];
 
@@ -428,7 +510,10 @@ mod tests {
                 property,
             };
             let args = cmd.build_args().expect("valid serial should build args");
-            assert_eq!(args, vec!["-s", "emulator-5554", "shell", "getprop", expected_key]);
+            assert_eq!(
+                args,
+                vec!["-s", "emulator-5554", "shell", "getprop", expected_key]
+            );
         }
     }
 

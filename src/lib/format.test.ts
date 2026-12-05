@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   filterInstalledPackages,
+  formatAdbSource,
   formatCommandSupport,
   formatConfidence,
   formatConfiguredState,
@@ -12,9 +13,11 @@ import {
   formatRisk,
   formatSupportTier,
   formatVerificationStatus,
+  maskSerial,
   riskTone,
   type ClientPackageFilter,
 } from "./format";
+import { formatAppVersion } from "./version";
 import type { InstalledPackage } from "../types/packages";
 import type { PackageRecommendation } from "../types/rules";
 
@@ -201,5 +204,35 @@ describe("filterInstalledPackages", () => {
     expect(disabledOemSystem.map((p) => p.packageName)).toEqual([
       "com.samsung.android.bixby.agent",
     ]);
+  });
+});
+
+describe("maskSerial", () => {
+  it("keeps only the last four characters", () => {
+    expect(maskSerial("R58M91234AB")).toBe("••••34AB");
+  });
+
+  it("fully masks very short serials", () => {
+    expect(maskSerial("AB")).toBe("••••");
+  });
+});
+
+describe("formatAppVersion", () => {
+  it("shows major.minor for release versions", () => {
+    expect(formatAppVersion("1.0.0")).toBe("v1.0");
+    expect(formatAppVersion("2.5.0")).toBe("v2.5");
+  });
+
+  it("keeps the patch number when present", () => {
+    expect(formatAppVersion("1.1.3")).toBe("v1.1.3");
+  });
+});
+
+describe("formatAdbSource", () => {
+  it("describes every ADB source in plain language", () => {
+    expect(formatAdbSource("custom")).toBe("Custom path");
+    expect(formatAdbSource("path")).toBe("System PATH");
+    expect(formatAdbSource("app_managed")).toBe("Downloaded by PRUNIQ");
+    expect(formatAdbSource("not_found")).toBe("Not found");
   });
 });

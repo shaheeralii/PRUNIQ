@@ -1,61 +1,74 @@
-# PRUNIQ — Android Debloating Toolkit (ADT)
+<p align="center">
+  <img src="src-tauri/icons/128x128@2x.png" alt="PRUNIQ logo" width="112" />
+</p>
 
-**PRUNIQ** (Android Debloating Toolkit) is a local-first Windows desktop utility built with **Tauri 2**, **Rust**, **React**, and **TypeScript** for inspecting connected Android devices, scanning installed applications, reviewing conservative evidence-based package recommendations, and performing reversible package management over **Android Debug Bridge (ADB)** without root access.
+<h1 align="center">PRUNIQ</h1>
 
-- **Repository:** `https://github.com/shaheeralii/PRUNIQ`
-- **Target OS:** Windows 10/11 (64-bit)
-- **Design:** Offline-first local utility. No accounts, no telemetry, no advertising, no cloud uploads, and no bundled Google Platform-Tools binaries.
+<p align="center">
+  A local-first Windows app for reviewing and safely disabling preinstalled Android apps over ADB. No root, no accounts, no telemetry.
+</p>
 
-## Implemented Functionality
+---
 
-- **ADB Discovery & Explicit Device Targeting:** Detects external `adb.exe` via `PATH` or a user-configured path, verifies `adb version`, distinguishes `authorized`, `unauthorized`, `offline`, `no permissions`, and other states, and validates an explicit opaque device serial against recently discovered authorized devices on every device-scoped command.
-- **Device Specs & Read-Only Capability Probing:** Collects device identification and hardware details (`getprop`, `/proc/meminfo`, `/proc/cpuinfo`, `df -k /data`, `wm size`, `wm density`, `dumpsys battery`, `uname -r`) and probes read-only Package Manager and multi-user capabilities (`pm help`, `cmd package help`, `am help`, `am get-current-user`, `pm list users`) without executing mutating commands to test support.
-- **Bulk Package Scanner & Targeted Inspection:** Enumerates installed packages using at most five bulk `pm list packages` calls (never looping `dumpsys package` over every app), resolves labels from a small embedded catalog (`data/app-catalog/common-labels.json`) with raw package-ID fallbacks, categorizes origin/partition/updated-system flags, and supports targeted single-package `dumpsys package` inspection.
-- **Offline Recommendation Engine:** Evaluates version-controlled JSON rules (`data/package-rules/rules.json`) with deterministic specificity precedence (exact device > manufacturer > Android API range > general Android > `unknown_unverified`) and restrictive conflict resolution. Rules marked `verified` are rejected at load time unless complete evidence, `lastVerifiedDate`, and `reviewer` are present. Ships initially with `0` verified rules; unknown packages are never treated as safe to disable.
-- **Guarded Reversible Package Operations:** Supports `disable-user`, `enable`, `default-state` (only when detected as supported), `restore original state`, and `undo last` under per-device Tokio locks (`tokio::sync::Mutex`), immutable core system guards (14 packages, non-exhaustive), live active/sole launcher and keyboard probes with conservative name-based fallbacks, mandatory preview/confirmation dialogs, and post-operation `dumpsys package` verification.
-- **SQLite Persistence & Timeout Reconciliation:** Persists random local device UUIDs (never raw ADB serials), immutable Initial Toolkit Baselines, pre-operation snapshots, sanitized operation history (never raw shell strings), and settings in local SQLite (`rusqlite`). Interrupted or timed-out operations are never auto-retried; they can be reconciled via read-only live-state inspection.
-- **Read-Only Memory & Storage Diagnostics:** Captures session-scoped (in-memory) RAM snapshots (`/proc/meminfo`, `dumpsys meminfo`, `ps -A` with legacy `ps` fallback) for before/after comparison, inspects `/data` and mounted partitions via `df -k`, and displays actual measured session probe durations without killing processes or promising RAM/storage gains.
-- **Privacy-Redacted Diagnostic Export:** On-demand local JSON diagnostic bundle scrubbing active session ADB serials (`[REDACTED_SERIAL]`) and OS user profile directory names (`[REDACTED]`).
+## Features
 
-## External ADB Requirement
+- **Scan any connected phone:** lists every installed app with where it comes from and whether it is enabled.
+- **Know before you disable:** community-reported recommendations (Recommended, Caution, Do not disable) with a plain-language explanation of what stops working.
+- **Reversible by design:** disable or enable apps, undo the last change, or restore an app's original state. Every change is previewed, confirmed, saved as a snapshot and verified on the device.
+- **Safety guards:** core Android components, your launcher and your keyboard are protected from being disabled.
+- **Detailed device specs:** chipset, CPU cores and speeds, GPU, RAM, storage, display refresh rates, battery health, Android version and skin, bootloader and encryption state, with a one-click "Copy specs". Read-only, and serial numbers are never included.
+- **Built-in help:** a Help page with ADB setup, phone preparation and troubleshooting, and a Restart ADB button.
+- **Private:** everything stays on your computer. The only network use is the optional one-click download of Google's official ADB tools.
 
-PRUNIQ does **not** bundle or download Google Android SDK Platform-Tools. Install official Platform-Tools separately and add `adb.exe` to `PATH` or configure its path in PRUNIQ. See [docs/installation/windows.md](docs/installation/windows.md).
+## Install (Windows 10/11, 64-bit)
 
-## Local Development & Verification
+1. Download the latest installer (`.exe` recommended, or `.msi`) from the [Releases page](https://github.com/shaheeralii/PRUNIQ/releases).
+2. Run it. The installers are not code-signed, so Windows SmartScreen may warn you. Choose **More info** and **Run anyway**, and optionally check the file against `SHA256SUMS.txt` from the release.
+3. Open PRUNIQ and click **Download & set up ADB** (skipped if you already have ADB).
+4. On the phone, enable **Developer options** and **USB debugging**, connect it with a USB cable and tap **Allow**.
 
-Prerequisites on Windows 10/11 (64-bit): Rust (`stable-msvc`), Cargo (`rustfmt`, `clippy`), Node.js, npm, Microsoft C++ Build Tools, WebView2 Runtime, configured icons in `src-tauri/icons/`, and optional external `adb.exe`.
+Details: [Windows installation guide](docs/installation/windows.md) and [usage guide](docs/usage/guide.md).
+
+## ADB tools
+
+PRUNIQ needs Google's Android Platform-Tools (`adb.exe`). It does not ship them: Google's Android SDK License Agreement does not clearly allow redistribution, so PRUNIQ downloads them directly from `dl.google.com` into its own data folder when you click the button. If you already have ADB (on `PATH` or at a custom path), PRUNIQ uses yours and never downloads anything.
+
+## About the recommendations
+
+The built-in rule database contains community-reported rules for common Google, Samsung and Xiaomi/Redmi/POCO apps. They are cross-checked against public community lists but **have not been tested on a device by the maintainers**, so none are marked "verified" yet. Always review an app before disabling it. See [data/package-rules/README.md](data/package-rules/README.md).
+
+## Build from source
+
+Prerequisites on Windows 10/11: Rust (`stable-msvc`), Node.js 24, Microsoft C++ Build Tools and the WebView2 Runtime.
 
 ```powershell
-# Reproducible frontend install and checks
 npm ci
+npm run tauri -- dev      # run the app in development mode
+npm run tauri -- build    # build the installers
+```
+
+Checks used by CI:
+
+```powershell
 npm run typecheck
 npm run test
-npm run build
-
-# Rust formatting, strict Clippy, and unit + mock integration tests
 cargo fmt --manifest-path src-tauri/Cargo.toml --check
 cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets --locked -- -D warnings
 cargo test --manifest-path src-tauri/Cargo.toml --locked
-
-# Run desktop app in development mode
-npm run tauri -- dev
 ```
 
-## Documentation
+## Project docs
 
-- [Windows Installation Guide](docs/installation/windows.md)
-- [Usage Guide](docs/usage/guide.md)
-- [Android Compatibility Policy & Matrix](docs/compatibility/matrix.md)
-- [Architecture Overview](docs/architecture/overview.md)
-- [Screenshots Capture Guide](docs/screenshots/README.md)
-- [Data Governance & CC-BY-4.0 Rules](data/README.md)
-- [Contributing](CONTRIBUTING.md)
-- [Security Policy](SECURITY.md)
-- [Changelog](CHANGELOG.md)
+- [Android compatibility](docs/compatibility/matrix.md)
+- [Architecture overview](docs/architecture/overview.md)
+- [Data governance](data/README.md)
+- [Contributing](CONTRIBUTING.md) · [Security policy](SECURITY.md) · [Changelog](CHANGELOG.md)
 
-## Licensing & Attribution
+## License
 
 Copyright © 2026 Syed Shaheer Ali.
 
-- **Source code, configuration, build scripts, and general documentation:** [Apache License, Version 2.0](LICENSE) (`Apache-2.0`).
-- **Original project-authored package rules and application catalog data (`data/package-rules/`, `data/app-catalog/`):** [Creative Commons Attribution 4.0 International](data/LICENSE) (`CC-BY-4.0`). See [data/README.md](data/README.md).
+- **Code, configuration and documentation:** [Apache License 2.0](LICENSE).
+- **Package rules and app catalog data (`data/package-rules/`, `data/app-catalog/`):** [Creative Commons Attribution 4.0](data/LICENSE).
+
+Android is a trademark of Google LLC. PRUNIQ is an independent project and is not affiliated with or endorsed by Google.

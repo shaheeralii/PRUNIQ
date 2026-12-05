@@ -192,8 +192,8 @@ pub fn compare_memory_snapshots(
     });
     top_process_deltas.truncate(MAX_DELTA_PROCESSES);
 
-    let elapsed_ms = delta_i64(Some(before.captured_at_ms), Some(after.captured_at_ms))
-        .unwrap_or(0);
+    let elapsed_ms =
+        delta_i64(Some(before.captured_at_ms), Some(after.captured_at_ms)).unwrap_or(0);
 
     let process_count_delta = delta_i64(
         before.running_process_count.map(|c| c as u64),

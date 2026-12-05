@@ -1,21 +1,21 @@
 use std::path::Path;
 
-use adt_lib::adb::device_discovery::parse_devices_long;
-use adt_lib::adb::process_runner::mock::MockProcessRunner;
-use adt_lib::adb::process_runner::ProcessOutput;
-use adt_lib::adb::service::AdbService;
-use adt_lib::core::errors::AdtError;
-use adt_lib::core::models::AdbDevice;
-use adt_lib::core::package_models::{ConfiguredPackageState, EffectivePackageState};
-use adt_lib::operations::executor::execute_package_operations;
-use adt_lib::operations::locks::DeviceLockManager;
-use adt_lib::operations::models::{
+use pruniq_lib::adb::device_discovery::parse_devices_long;
+use pruniq_lib::adb::process_runner::mock::MockProcessRunner;
+use pruniq_lib::adb::process_runner::ProcessOutput;
+use pruniq_lib::adb::service::AdbService;
+use pruniq_lib::core::errors::AdtError;
+use pruniq_lib::core::models::AdbDevice;
+use pruniq_lib::core::package_models::{ConfiguredPackageState, EffectivePackageState};
+use pruniq_lib::operations::executor::execute_package_operations;
+use pruniq_lib::operations::locks::DeviceLockManager;
+use pruniq_lib::operations::models::{
     CapabilityFlags, ExecuteOperationsRequest, OperationStatus, PackageAction,
     PackageActionRequest, PreviewOperationsRequest, ProtectionReason, RestorationFidelity,
 };
-use adt_lib::operations::planner::preview_package_operations;
-use adt_lib::operations::protections::probe_device_protections;
-use adt_lib::storage::db::Storage;
+use pruniq_lib::operations::planner::preview_package_operations;
+use pruniq_lib::operations::protections::probe_device_protections;
+use pruniq_lib::storage::db::Storage;
 
 fn ok_out(stdout: impl Into<String>) -> Result<ProcessOutput, AdtError> {
     Ok(ProcessOutput {
@@ -39,7 +39,14 @@ fn dumpsys_state(pkg: &str, enabled_code: i32) -> String {
 fn test_storage_and_device() -> (Storage, String) {
     let storage = Storage::open_in_memory().expect("in-memory sqlite");
     let dev = storage
-        .upsert_device_profile(None, Some("samsung"), Some("SM-A528B"), Some("a52sxq"), Some("14"), Some(34))
+        .upsert_device_profile(
+            None,
+            Some("samsung"),
+            Some("SM-A528B"),
+            Some("a52sxq"),
+            Some("14"),
+            Some(34),
+        )
         .expect("device profile");
     (storage, dev.device_id)
 }

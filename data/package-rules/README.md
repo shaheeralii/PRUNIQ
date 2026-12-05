@@ -1,6 +1,6 @@
-# ADT Package Recommendation Rules
+# PRUNIQ Package Recommendation Rules
 
-This directory holds the offline-first, deterministic package recommendation database for **Android Debloating Toolkit (ADT)**.
+This directory holds the offline-first, deterministic package recommendation database for **PRUNIQ**.
 
 ## Core Integrity Principles
 
@@ -31,3 +31,12 @@ Every entry in `evidence` must provide non-empty values for:
 - `testDate`: ISO-8601 date (`YYYY-MM-DD`).
 - `observedBehavior`: Concrete behavior observed before and after disabling/re-enabling.
 - `limitations`: Known caveats, OEM-skin differences, or untested features.
+
+## Seed Data in PRUNIQ 1.0
+
+`rules.json` ships 154 rules, all `community_reported`, with an empty `evidence` list. None are `verified`, because no rule has been tested on a device by a maintainer yet, and the loader refuses `verified` rules without evidence.
+
+- **Authorship:** every `purpose` and `knownConsequences` text was written for PRUNIQ. Package identifiers are factual names and are not copyrightable.
+- **Cross-check:** package names and risk tiers were cross-checked against the public Universal Android Debloater Next Generation list (GPL-3.0). No text or data file from that project is included. A rule is only `recommended_to_disable` when that list also rates the package as safe to remove. Anything doubtful, or that many people actively use (YouTube, Maps, messaging, launchers), is graded `caution` or `do_not_disable` instead.
+- **Scope:** general rules (partner stubs, Google apps, core Android components), Samsung rules (`manufacturers: ["samsung"]`) and Xiaomi family rules (`xiaomi`, `redmi`, `poco`).
+- **Promoting a rule to `verified`:** test on a real device, record an `evidence` entry (`sourceReferences`, `deviceModelOrCodename`, `androidVersion`, `testDate`, `observedBehavior`, `limitations`), then set `verificationStatus`, `lastVerifiedDate` and `reviewer`.

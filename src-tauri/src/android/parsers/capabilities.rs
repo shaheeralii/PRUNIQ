@@ -68,8 +68,14 @@ mod tests {
     fn classifies_provisional_support_tiers() {
         assert_eq!(classify_support_tier(Some(34)), SupportTier::Primary);
         assert_eq!(classify_support_tier(Some(21)), SupportTier::Primary);
-        assert_eq!(classify_support_tier(Some(19)), SupportTier::ExploratoryLegacy);
-        assert_eq!(classify_support_tier(Some(18)), SupportTier::BelowExploratory);
+        assert_eq!(
+            classify_support_tier(Some(19)),
+            SupportTier::ExploratoryLegacy
+        );
+        assert_eq!(
+            classify_support_tier(Some(18)),
+            SupportTier::BelowExploratory
+        );
         assert_eq!(classify_support_tier(None), SupportTier::Unknown);
     }
 
@@ -83,16 +89,46 @@ Users:
 ";
         let users = parse_pm_list_users(sample);
         assert_eq!(users.len(), 3);
-        assert_eq!(users[0], AndroidUser { id: 0, name: "Owner".to_string(), running: true });
-        assert_eq!(users[1], AndroidUser { id: 10, name: "Work profile".to_string(), running: true });
-        assert_eq!(users[2], AndroidUser { id: 95, name: "DualApp".to_string(), running: false });
+        assert_eq!(
+            users[0],
+            AndroidUser {
+                id: 0,
+                name: "Owner".to_string(),
+                running: true
+            }
+        );
+        assert_eq!(
+            users[1],
+            AndroidUser {
+                id: 10,
+                name: "Work profile".to_string(),
+                running: true
+            }
+        );
+        assert_eq!(
+            users[2],
+            AndroidUser {
+                id: 95,
+                name: "DualApp".to_string(),
+                running: false
+            }
+        );
     }
 
     #[test]
     fn detects_help_capabilities_conservatively() {
         let pm_help = "usage: pm list packages [-f] [-d] [-e] [-s] [-3]\npm disable-user [--user USER_ID] PACKAGE\npm enable PACKAGE\npm default-state PACKAGE\n";
-        assert_eq!(detect_subcommand_in_help(Some(pm_help), "disable-user"), CommandSupport::Supported);
-        assert_eq!(detect_subcommand_in_help(Some(pm_help), "disable-until-used"), CommandSupport::Unsupported);
-        assert_eq!(detect_subcommand_in_help(None, "disable-user"), CommandSupport::Unknown);
+        assert_eq!(
+            detect_subcommand_in_help(Some(pm_help), "disable-user"),
+            CommandSupport::Supported
+        );
+        assert_eq!(
+            detect_subcommand_in_help(Some(pm_help), "disable-until-used"),
+            CommandSupport::Unsupported
+        );
+        assert_eq!(
+            detect_subcommand_in_help(None, "disable-user"),
+            CommandSupport::Unknown
+        );
     }
 }

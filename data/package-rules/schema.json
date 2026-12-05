@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://adt.local/schemas/package-rules-v1.json",
-  "title": "Android Debloating Toolkit Package Recommendation Rules",
+  "$id": "https://pruniq.local/schemas/package-rules-v1.json",
+  "title": "PRUNIQ Package Recommendation Rules",
   "type": "object",
   "additionalProperties": false,
   "required": ["schemaVersion", "databaseVersion", "rules"],

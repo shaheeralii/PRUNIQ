@@ -1,4 +1,6 @@
-use crate::core::device_models::{BatteryInfo, CpuInfo, DisplayInfo, MemoryInfo, StorageInfo};
+use crate::core::device_models::{
+    BatteryInfo, CpuCluster, CpuInfo, DisplayInfo, MemoryInfo, StorageInfo,
+};
 
 pub fn parse_meminfo(stdout: &str) -> MemoryInfo {
     let mut info = MemoryInfo::default();
@@ -17,6 +19,7 @@ pub fn parse_meminfo(stdout: &str) -> MemoryInfo {
             "MemAvailable" => info.available_kb = value_kb,
             "MemFree" => info.free_kb = value_kb,
             "Cached" => info.cached_kb = value_kb,
+            "SwapTotal" => info.swap_total_kb = value_kb,
             _ => {}
         }
     }
@@ -52,7 +55,12 @@ pub fn parse_cpuinfo(stdout: &str) -> CpuInfo {
         architecture: None,
         supported_abis: Vec::new(),
         model: hardware_model.or(fallback_model),
-        core_count: if core_count > 0 { Some(core_count) } else { None },
+        core_count: if core_count > 0 {
+            Some(core_count)
+        } else {
+            None
+        },
+        ..CpuInfo::default()
     }
 }
 
@@ -126,7 +134,10 @@ pub fn parse_df_data(stdout: &str) -> StorageInfo {
 
 fn parse_size_kb_token(token: &str) -> Option<u64> {
     let trimmed = token.trim();
-    if let Some(num) = trimmed.strip_suffix('K').or_else(|| trimmed.strip_suffix('k')) {
+    if let Some(num) = trimmed
+        .strip_suffix('K')
+        .or_else(|| trimmed.strip_suffix('k'))
+    {
         return num.parse::<u64>().ok();
     }
     trimmed.parse::<u64>().ok()
@@ -193,6 +204,29 @@ pub fn parse_battery_dumpsys(stdout: &str) -> BatteryInfo {
                     .to_string(),
                 );
             }
+            "health" => {
+                info.health = Some(
+                    match val_trimmed {
+                        "2" => "good",
+                        "3" => "overheat",
+                        "4" => "dead",
+                        "5" => "over_voltage",
+                        "6" => "failure",
+                        "7" => "cold",
+                        _ => "unknown",
+                    }
+                    .to_string(),
+                );
+            }
+            "voltage" => info.voltage_mv = val_trimmed.parse::<u32>().ok(),
+            "technology" => {
+                if !val_trimmed.is_empty() {
+                    info.technology = Some(val_trimmed.to_string());
+                }
+            }
+            "Cycle count" | "cycle count" | "cycle_count" => {
+                info.cycle_count = val_trimmed.parse::<u32>().ok().filter(|n| *n > 0);
+            }
             "AC powered" => ac_powered = val_trimmed.eq_ignore_ascii_case("true"),
             "USB powered" => usb_powered = val_trimmed.eq_ignore_ascii_case("true"),
             "Wireless powered" => wireless_powered = val_trimmed.eq_ignore_ascii_case("true"),
@@ -222,6 +256,77 @@ pub fn parse_kernel_version(stdout: &str) -> Option<String> {
     } else {
         Some(trimmed.to_string())
     }
+}
+
+/// Groups per-core maximum frequencies (kHz, one per line) into clusters of equal speed,
+/// fastest first. Non-numeric lines (permission errors, missing cores) are ignored.
+pub fn parse_cpu_clusters(stdout: &str) -> Vec<CpuCluster> {
+    let mut counts: Vec<(u32, u32)> = Vec::new();
+    for line in stdout.lines() {
+        let Ok(khz) = line.trim().parse::<u64>() else {
+            continue;
+        };
+        let mhz = ((khz + 500) / 1_000) as u32;
+        if mhz == 0 {
+            continue;
+        }
+        match counts.iter_mut().find(|(existing, _)| *existing == mhz) {
+            Some((_, cores)) => *cores += 1,
+            None => counts.push((mhz, 1)),
+        }
+    }
+    counts.sort_by_key(|entry| std::cmp::Reverse(entry.0));
+    counts
+        .into_iter()
+        .map(|(max_mhz, cores)| CpuCluster { max_mhz, cores })
+        .collect()
+}
+
+/// Extracts the GPU from the `GLES:` line of `dumpsys SurfaceFlinger`
+/// (for example `GLES: Qualcomm, Adreno (TM) 618, OpenGL ES 3.2 ...`).
+pub fn parse_gpu_from_surfaceflinger(stdout: &str) -> Option<String> {
+    let line = stdout
+        .lines()
+        .map(str::trim)
+        .find(|line| line.starts_with("GLES:"))?;
+    let mut parts = line["GLES:".len()..].split(',').map(str::trim);
+    let vendor = parts.next().filter(|v| !v.is_empty())?;
+    let Some(renderer) = parts.next().filter(|r| !r.is_empty()) else {
+        return Some(vendor.to_string());
+    };
+    if renderer
+        .to_ascii_lowercase()
+        .contains(&vendor.to_ascii_lowercase())
+    {
+        Some(renderer.to_string())
+    } else {
+        Some(format!("{vendor} {renderer}"))
+    }
+}
+
+/// Distinct refresh rates (Hz, ascending) found in `dumpsys display` mode records.
+pub fn parse_refresh_rates(stdout: &str) -> Vec<u32> {
+    let mut rates: Vec<u32> = Vec::new();
+    for segment in stdout.split("fps=").skip(1) {
+        let number: String = segment
+            .chars()
+            .take_while(|c| c.is_ascii_digit() || *c == '.')
+            .collect();
+        if let Ok(value) = number.parse::<f32>() {
+            let rounded = value.round() as u32;
+            if (24..=240).contains(&rounded) && !rates.contains(&rounded) {
+                rates.push(rounded);
+            }
+        }
+    }
+    rates.sort_unstable();
+    rates
+}
+
+/// SELinux mode from `getenforce` output.
+pub fn parse_getenforce(stdout: &str) -> Option<String> {
+    let first = stdout.lines().map(str::trim).find(|l| !l.is_empty())?;
+    matches!(first, "Enforcing" | "Permissive" | "Disabled").then(|| first.to_string())
 }
 
 #[cfg(test)]
@@ -287,8 +392,14 @@ Filesystem      1K-blocks     Used Available Use% Mounted on
     #[test]
     fn parses_display_and_battery_outputs() {
         let mut display = DisplayInfo::default();
-        parse_wm_size("Physical size: 1080x2400\nOverride size: 720x1600\n", &mut display);
-        parse_wm_density("Physical density: 420\nOverride density: 360\n", &mut display);
+        parse_wm_size(
+            "Physical size: 1080x2400\nOverride size: 720x1600\n",
+            &mut display,
+        );
+        parse_wm_density(
+            "Physical density: 420\nOverride density: 360\n",
+            &mut display,
+        );
         assert_eq!(display.physical_size.as_deref(), Some("1080x2400"));
         assert_eq!(display.override_size.as_deref(), Some("720x1600"));
         assert_eq!(display.physical_density, Some(420));
@@ -310,5 +421,64 @@ Current Battery Service state:
         assert_eq!(parsed_batt.temperature_c, Some(31.5));
         assert_eq!(parsed_batt.status.as_deref(), Some("charging"));
         assert_eq!(parsed_batt.charging_source.as_deref(), Some("usb"));
+    }
+
+    #[test]
+    fn groups_cpu_cores_into_frequency_clusters() {
+        let out = "2400000\n2400000\n1800000\n1800000\n1800000\n1800000\n1800000\n1800000\n";
+        assert_eq!(
+            parse_cpu_clusters(out),
+            vec![
+                CpuCluster {
+                    max_mhz: 2400,
+                    cores: 2
+                },
+                CpuCluster {
+                    max_mhz: 1800,
+                    cores: 6
+                }
+            ]
+        );
+        assert!(parse_cpu_clusters("cat: No such file or directory\n").is_empty());
+    }
+
+    #[test]
+    fn parses_gpu_refresh_rates_and_selinux() {
+        let sf = "Build configuration: ...\nGLES: Qualcomm, Adreno (TM) 618, OpenGL ES 3.2 V@0502.0\nother\n";
+        assert_eq!(
+            parse_gpu_from_surfaceflinger(sf).as_deref(),
+            Some("Qualcomm Adreno (TM) 618")
+        );
+        let mali = "GLES: ARM, Mali-G78, OpenGL ES 3.2\n";
+        assert_eq!(
+            parse_gpu_from_surfaceflinger(mali).as_deref(),
+            Some("ARM Mali-G78")
+        );
+        assert_eq!(parse_gpu_from_surfaceflinger("nothing here"), None);
+
+        let display = "DisplayModeRecord{mMode={id=1, width=1080, height=2400, fps=60.000004}}\nDisplayModeRecord{mMode={id=2, width=1080, height=2400, fps=120.0}}\nDisplayModeRecord{mMode={id=3, fps=90.0}}\nDisplayModeRecord{mMode={id=4, fps=60.0}}\n";
+        assert_eq!(parse_refresh_rates(display), vec![60, 90, 120]);
+
+        assert_eq!(
+            parse_getenforce("Enforcing\n").as_deref(),
+            Some("Enforcing")
+        );
+        assert_eq!(
+            parse_getenforce("/system/bin/sh: getenforce: not found"),
+            None
+        );
+    }
+
+    #[test]
+    fn parses_battery_health_voltage_and_swap() {
+        let batt = "Current Battery Service state:\n  health: 2\n  voltage: 4123\n  technology: Li-ion\n  Cycle count: 212\n  level: 90\n  status: 3\n";
+        let parsed = parse_battery_dumpsys(batt);
+        assert_eq!(parsed.health.as_deref(), Some("good"));
+        assert_eq!(parsed.voltage_mv, Some(4123));
+        assert_eq!(parsed.technology.as_deref(), Some("Li-ion"));
+        assert_eq!(parsed.cycle_count, Some(212));
+
+        let mem = "MemTotal: 5734400 kB\nSwapTotal: 2097148 kB\n";
+        assert_eq!(parse_meminfo(mem).swap_total_kb, Some(2_097_148));
     }
 }

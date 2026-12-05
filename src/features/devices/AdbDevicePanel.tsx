@@ -1,6 +1,6 @@
-import { AlertBanner } from "../../components/feedback/AlertBanner";
 import { IconCheck, IconRefresh } from "../../components/shared/Icons";
 import { StatusBadge } from "../../components/shared/StatusBadge";
+import { formatAdbSource, maskSerial } from "../../lib/format";
 import type { AdbDevice, AdbStatus } from "../../types/adb";
 import styles from "./AdbDevicePanel.module.css";
 
@@ -11,6 +11,8 @@ interface AdbDevicePanelProps {
   devices: AdbDevice[];
   selectedSerial: string | null;
   busy: boolean;
+  adbChecked: boolean;
+  onInstallAdb: () => void;
   onCheckAdb: () => void;
   onRefreshDevices: () => void;
   onSelectDevice: (device: AdbDevice) => void;
@@ -23,24 +25,26 @@ export function AdbDevicePanel({
   devices,
   selectedSerial,
   busy,
+  adbChecked,
+  onInstallAdb,
   onCheckAdb,
   onRefreshDevices,
   onSelectDevice,
 }: AdbDevicePanelProps) {
+  const adbReady = adbStatus?.available === true;
+
   return (
     <div className={styles.stack}>
       <section className={styles.card}>
         <div className={styles.cardHeader}>
-          <h2 className={styles.heading}>ADB Environment</h2>
+          <h2 className={styles.heading}>ADB</h2>
           <div className={styles.row}>
             {adbStatus && (
               <StatusBadge
-                tone={adbStatus.available ? "ok" : "warn"}
-                icon={adbStatus.available ? <IconCheck size={12} /> : undefined}
+                tone={adbReady ? "ok" : "warn"}
+                icon={adbReady ? <IconCheck size={12} /> : undefined}
               >
-                {adbStatus.available
-                  ? `Available (${adbStatus.source})`
-                  : "Not found"}
+                {adbReady ? `Ready · ${adbStatus.adbVersion ?? "version unknown"}` : "Not found"}
               </StatusBadge>
             )}
             <button
@@ -55,72 +59,92 @@ export function AdbDevicePanel({
           </div>
         </div>
 
-        <div className={styles.row}>
-          <input
-            type="text"
-            className={styles.input}
-            placeholder="Optional custom path to adb.exe (leave blank to detect via system PATH)"
-            value={customAdbPath}
-            onChange={(e) => onCustomAdbPathChange(e.target.value)}
-            aria-label="Custom ADB executable path"
-          />
-        </div>
+        {adbChecked && !adbReady && (
+          <div className={styles.setupCard}>
+            <h3 className={styles.onboardingTitle}>Set up ADB to get started</h3>
+            <p className={styles.muted}>
+              PRUNIQ talks to your phone through Google's Android platform-tools
+              (ADB). One click downloads the official package from Google into
+              PRUNIQ's own folder. Nothing is installed system-wide.
+            </p>
+            <div className={styles.row}>
+              <button
+                type="button"
+                className={`${styles.button} ${styles.buttonPrimary}`}
+                disabled={busy}
+                onClick={onInstallAdb}
+              >
+                <IconRefresh size={13} />
+                <span>Download &amp; set up ADB</span>
+              </button>
+            </div>
+            <p className={styles.fineprint}>
+              Downloaded from dl.google.com. This is the only time PRUNIQ uses the
+              internet. By continuing you agree to Google's Android Software
+              Development Kit License Agreement (developer.android.com/studio/terms).
+            </p>
+            <details className={styles.details}>
+              <summary className={styles.detailsSummary}>
+                I already have adb.exe
+              </summary>
+              <div className={styles.row}>
+                <input
+                  type="text"
+                  className={styles.input}
+                  placeholder="Full path to adb.exe"
+                  value={customAdbPath}
+                  onChange={(e) => onCustomAdbPathChange(e.target.value)}
+                  aria-label="Custom ADB executable path"
+                />
+              </div>
+            </details>
+          </div>
+        )}
 
-        {adbStatus && adbStatus.available ? (
-          <dl className={styles.kvGrid}>
-            <dt>Executable</dt>
-            <dd>{adbStatus.executablePath ?? "Unavailable"}</dd>
-            <dt>ADB Version</dt>
-            <dd>{adbStatus.adbVersion ?? "Unavailable"}</dd>
-            <dt>Platform-Tools</dt>
-            <dd>{adbStatus.platformToolsVersion ?? "Unavailable"}</dd>
-          </dl>
-        ) : adbStatus ? (
-          <AlertBanner
-            tone="warn"
-            title="ADB executable not found on PATH."
-            detail={adbStatus.guidance}
-          />
-        ) : null}
+        {adbReady && (
+          <details className={styles.details}>
+            <summary className={styles.detailsSummary}>ADB details</summary>
+            <dl className={styles.kvGrid}>
+              <dt>Executable</dt>
+              <dd>{adbStatus.executablePath ?? "Unavailable"}</dd>
+              <dt>Source</dt>
+              <dd>{formatAdbSource(adbStatus.source)}</dd>
+              <dt>Platform-Tools</dt>
+              <dd>{adbStatus.platformToolsVersion ?? "Unavailable"}</dd>
+            </dl>
+          </details>
+        )}
       </section>
 
       <section className={styles.card}>
         <div className={styles.cardHeader}>
-          <h2 className={styles.heading}>
-            Connected Devices ({devices.length})
-          </h2>
+          <h2 className={styles.heading}>Devices ({devices.length})</h2>
           <button
             type="button"
             className={`${styles.button} ${styles.buttonPrimary}`}
-            disabled={busy || !adbStatus?.available}
+            disabled={busy || !adbReady}
             onClick={onRefreshDevices}
           >
             <IconRefresh size={13} />
-            <span>Refresh Devices</span>
+            <span>Refresh</span>
           </button>
         </div>
 
         {devices.length === 0 ? (
           <div className={styles.onboarding}>
-            <h3 className={styles.onboardingTitle}>
-              Ready to connect an Android device via USB
-            </h3>
+            <h3 className={styles.onboardingTitle}>Connect an Android device</h3>
             <ol className={styles.checklist}>
               <li>
                 Enable <strong>Developer options</strong> and{" "}
                 <strong>USB debugging</strong> in Android Settings.
               </li>
+              <li>Connect with a data-capable USB cable.</li>
               <li>
-                Connect your phone using a data-capable USB cable and switch USB
-                mode to File Transfer (MTP) if needed.
+                Unlock the phone and tap <strong>Allow</strong> on the USB
+                debugging prompt.
               </li>
               <li>
-                Unlock the phone screen and tap <strong>Allow</strong> on the
-                RSA debugging authorization dialog.
-              </li>
-              <li>
-                Click <strong>Refresh Devices</strong> above, then select your
-                authorized device.
+                Click <strong>Refresh</strong>, then select your device.
               </li>
             </ol>
           </div>
@@ -129,13 +153,7 @@ export function AdbDevicePanel({
             {devices.map((device) => {
               const isSelected = device.serial === selectedSerial;
               const isAuthorized = device.state === "authorized";
-              const metadata = [
-                device.model,
-                device.device,
-                device.transportId ? `transport ${device.transportId}` : null,
-              ]
-                .filter(Boolean)
-                .join(" · ");
+              const title = device.model ?? device.device ?? "Android device";
 
               return (
                 <li
@@ -145,19 +163,19 @@ export function AdbDevicePanel({
                   }`}
                 >
                   <div className={styles.deviceMeta}>
-                    <span className={styles.serial}>{device.serial}</span>
+                    <span className={styles.deviceName}>{title}</span>
                     <span className={styles.muted}>
-                      {metadata || "No extended transport metadata"}
+                      {maskSerial(device.serial)}
                     </span>
-                    {device.guidance && (
+                    {!isAuthorized && device.guidance && (
                       <span className={styles.muted}>{device.guidance}</span>
                     )}
                   </div>
 
                   <div className={styles.row}>
-                    <StatusBadge tone={isAuthorized ? "ok" : "warn"}>
-                      {device.rawState}
-                    </StatusBadge>
+                    {!isAuthorized && (
+                      <StatusBadge tone="warn">{device.rawState}</StatusBadge>
+                    )}
                     <button
                       type="button"
                       className={`${styles.button} ${
@@ -166,7 +184,7 @@ export function AdbDevicePanel({
                       disabled={busy || !isAuthorized}
                       onClick={() => onSelectDevice(device)}
                     >
-                      {isSelected ? "Selected" : "Select Device"}
+                      {isSelected ? "Selected" : "Select"}
                     </button>
                   </div>
                 </li>

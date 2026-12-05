@@ -35,10 +35,7 @@ const OEM_PREFIXES: &[&str] = &[
     "com.infinix.",
 ];
 
-const GOOGLE_EXACT: &[&str] = &[
-    "com.android.vending",
-    "com.android.chrome",
-];
+const GOOGLE_EXACT: &[&str] = &["com.android.vending", "com.android.chrome"];
 
 pub fn detect_partition(apk_path: Option<&str>) -> InstallPartition {
     let Some(path) = apk_path else {

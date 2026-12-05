@@ -1,12 +1,15 @@
+import { useEffect, useRef } from "react";
 import { AlertBanner } from "../feedback/AlertBanner";
 import { IconLock, IconShield } from "../shared/Icons";
 import { StatusBadge } from "../shared/StatusBadge";
+import { maskSerial } from "../../lib/format";
 import type { BulkOperationPreview, PackageAction } from "../../types/operations";
 import styles from "./OperationPreviewDialog.module.css";
 
 interface OperationPreviewDialogProps {
   preview: BulkOperationPreview;
   executing: boolean;
+  labels?: Record<string, string>;
   onCancel: () => void;
   onConfirm: () => void;
 }
@@ -31,9 +34,27 @@ function formatActionName(action: PackageAction): string {
 export function OperationPreviewDialog({
   preview,
   executing,
+  labels,
   onCancel,
   onConfirm,
 }: OperationPreviewDialogProps) {
+  const cancelRef = useRef<HTMLButtonElement>(null);
+
+  // Safer default: focus Cancel, and let Escape dismiss the dialog.
+  useEffect(() => {
+    cancelRef.current?.focus();
+  }, []);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !executing) {
+        onCancel();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [executing, onCancel]);
+
   return (
     <div
       className={styles.backdrop}
@@ -50,7 +71,7 @@ export function OperationPreviewDialog({
             </h2>
           </div>
           <StatusBadge tone="accent">
-            Android User {preview.userId} · {preview.serial}
+            Android User {preview.userId} · {maskSerial(preview.serial)}
           </StatusBadge>
         </header>
 
@@ -89,7 +110,12 @@ export function OperationPreviewDialog({
                 className={`${styles.item} ${!item.allowed ? styles.itemBlocked : ""}`}
               >
                 <div className={styles.itemHeader}>
-                  <span className={styles.mono}>{item.packageName}</span>
+                  <span>
+                    {labels?.[item.packageName] && (
+                      <strong>{labels[item.packageName]} </strong>
+                    )}
+                    <span className={styles.mono}>{item.packageName}</span>
+                  </span>
                   <StatusBadge
                     tone={
                       item.isNoop
@@ -119,6 +145,7 @@ export function OperationPreviewDialog({
 
         <footer className={styles.footer}>
           <button
+            ref={cancelRef}
             type="button"
             className={styles.button}
             disabled={executing}

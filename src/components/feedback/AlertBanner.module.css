@@ -14,14 +14,14 @@
   background: var(--status-err-bg);
   color: var(--status-err-text);
   border-color: var(--status-err-border);
-  border-left-color: #ef4444;
+  border-left-color: var(--status-err-solid);
 }
 
 .warn {
   background: var(--status-warn-bg);
   color: var(--status-warn-text);
   border-color: var(--status-warn-border);
-  border-left-color: #f59e0b;
+  border-left-color: var(--status-warn-solid);
 }
 
 .header {
@@ -74,4 +74,10 @@
 
 .dismiss:hover {
   opacity: 1;
+}
+
+.actions {
+  display: inline-flex;
+  gap: 8px;
+  flex-shrink: 0;
 }

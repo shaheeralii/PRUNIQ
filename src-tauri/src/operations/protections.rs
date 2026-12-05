@@ -164,9 +164,7 @@ pub fn check_disable_protections(
         reasons.push(ProtectionReason::ActiveDefaultLauncher);
     }
 
-    if profile.usable_launchers.len() == 1
-        && profile.usable_launchers[0] == package_name
-    {
+    if profile.usable_launchers.len() == 1 && profile.usable_launchers[0] == package_name {
         reasons.push(ProtectionReason::OnlyUsableLauncher);
     }
 
@@ -174,9 +172,7 @@ pub fn check_disable_protections(
         reasons.push(ProtectionReason::ActiveDefaultKeyboard);
     }
 
-    if profile.enabled_keyboards.len() == 1
-        && profile.enabled_keyboards[0] == package_name
-    {
+    if profile.enabled_keyboards.len() == 1 && profile.enabled_keyboards[0] == package_name {
         reasons.push(ProtectionReason::OnlyUsableKeyboard);
     }
 
@@ -278,15 +274,18 @@ mod tests {
             Some("com.sec.android.app.launcher")
         );
 
-        let query_out = "  com.sec.android.app.launcher/.Launcher\n  com.teslacoilsw.launcher/.NovaLauncher\n";
+        let query_out =
+            "  com.sec.android.app.launcher/.Launcher\n  com.teslacoilsw.launcher/.NovaLauncher\n";
         assert_eq!(
             parse_component_list_packages(query_out),
             vec!["com.sec.android.app.launcher", "com.teslacoilsw.launcher"]
         );
 
         assert_eq!(
-            parse_default_ime_package("com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME\n")
-                .as_deref(),
+            parse_default_ime_package(
+                "com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME\n"
+            )
+            .as_deref(),
             Some("com.google.android.inputmethod.latin")
         );
         assert_eq!(parse_default_ime_package("null\n"), None);
@@ -349,8 +348,10 @@ mod tests {
             warnings: vec!["probes failed".to_string()],
         };
 
-        assert!(check_disable_protections("com.miui.home", &uncertain_profile)
-            .contains(&ProtectionReason::LauncherProbeFailedConservative));
+        assert!(
+            check_disable_protections("com.miui.home", &uncertain_profile)
+                .contains(&ProtectionReason::LauncherProbeFailedConservative)
+        );
         assert!(
             check_disable_protections("com.samsung.android.honeyboard", &uncertain_profile)
                 .contains(&ProtectionReason::KeyboardProbeFailedConservative)

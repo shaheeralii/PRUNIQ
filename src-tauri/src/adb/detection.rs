@@ -15,10 +15,13 @@ pub const fn adb_binary_name() -> &'static str {
     "adb"
 }
 
-/// Resolves ADB executable using either an explicit user-configured path or system PATH.
-/// Never downloads binaries or modifies environment variables.
+/// Resolves the ADB executable. Order: an explicit user-configured path, then the system
+/// PATH (so an ADB the user already runs is never replaced), then the copy PRUNIQ
+/// downloaded into its own data folder. This function never downloads anything and never
+/// modifies environment variables.
 pub fn resolve_adb_executable(
     custom_path: Option<&Path>,
+    managed_dir: Option<&Path>,
 ) -> Result<(PathBuf, AdbSource), AdtError> {
     if let Some(path) = custom_path {
         let raw = path.to_string_lossy();
@@ -34,10 +37,21 @@ pub fn resolve_adb_executable(
         }
     }
 
-    let path_var = env::var_os("PATH").ok_or(AdtError::AdbNotFound)?;
-    find_adb_in_search_dirs(env::split_paths(&path_var), adb_binary_name())
-        .map(|found| (found, AdbSource::Path))
-        .ok_or(AdtError::AdbNotFound)
+    if let Some(path_var) = env::var_os("PATH") {
+        if let Some(found) = find_adb_in_search_dirs(env::split_paths(&path_var), adb_binary_name())
+        {
+            return Ok((found, AdbSource::Path));
+        }
+    }
+
+    if let Some(dir) = managed_dir {
+        let candidate = dir.join(adb_binary_name());
+        if candidate.is_file() {
+            return Ok((candidate, AdbSource::AppManaged));
+        }
+    }
+
+    Err(AdtError::AdbNotFound)
 }
 
 /// Pure helper allowing deterministic unit testing of PATH lookup without modifying global PATH.
@@ -121,8 +135,14 @@ Running on Windows 10.0.22631\r\n";
 
         let info = parse_adb_version(sample).expect("valid version output should parse");
         assert_eq!(info.adb_version, "1.0.41");
-        assert_eq!(info.platform_tools_version.as_deref(), Some("35.0.2-12147458"));
-        assert_eq!(info.installed_as.as_deref(), Some("C:\\Tools\\platform-tools\\adb.exe"));
+        assert_eq!(
+            info.platform_tools_version.as_deref(),
+            Some("35.0.2-12147458")
+        );
+        assert_eq!(
+            info.installed_as.as_deref(),
+            Some("C:\\Tools\\platform-tools\\adb.exe")
+        );
     }
 
     #[test]
@@ -163,22 +183,51 @@ Running on Windows 10.0.22631\r\n";
         let fake_adb = dir.join("adb.exe");
         fs::write(&fake_adb, b"placeholder").expect("write temp file");
 
-        let (resolved, source) =
-            resolve_adb_executable(Some(&fake_adb)).expect("valid custom file should resolve");
+        let (resolved, source) = resolve_adb_executable(Some(&fake_adb), None)
+            .expect("valid custom file should resolve");
         assert_eq!(resolved, fake_adb);
         assert_eq!(source, AdbSource::Custom);
 
         assert!(matches!(
-            resolve_adb_executable(Some(&dir)),
+            resolve_adb_executable(Some(&dir), None),
             Err(AdtError::InvalidAdbPath { .. })
         ));
 
         let missing = dir.join("missing_adb.exe");
         assert!(matches!(
-            resolve_adb_executable(Some(&missing)),
+            resolve_adb_executable(Some(&missing), None),
             Err(AdtError::InvalidAdbPath { .. })
         ));
 
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn falls_back_to_the_app_managed_copy_only_when_nothing_else_is_found() {
+        let managed = unique_temp_dir("managed");
+        let fake_adb = managed.join(adb_binary_name());
+        fs::write(&fake_adb, b"placeholder").expect("write temp file");
+
+        // A custom path always wins, and an invalid custom path is still an error.
+        let (custom, source) = resolve_adb_executable(Some(&fake_adb), Some(&managed))
+            .expect("custom path should resolve");
+        assert_eq!(custom, fake_adb);
+        assert_eq!(source, AdbSource::Custom);
+
+        // Without a PATH match the managed copy is used; with one, PATH wins.
+        match resolve_adb_executable(None, Some(&managed)) {
+            Ok((path, AdbSource::AppManaged)) => assert_eq!(path, fake_adb),
+            Ok((_, AdbSource::Path)) => {} // the machine running the tests has its own adb
+            other => panic!("unexpected result: {other:?}"),
+        }
+
+        let empty = unique_temp_dir("managed_empty");
+        match resolve_adb_executable(None, Some(&empty)) {
+            Ok((_, AdbSource::Path)) | Err(AdtError::AdbNotFound) => {}
+            other => panic!("unexpected result: {other:?}"),
+        }
+
+        let _ = fs::remove_dir_all(&managed);
+        let _ = fs::remove_dir_all(&empty);
     }
 }

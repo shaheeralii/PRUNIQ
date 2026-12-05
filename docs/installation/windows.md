@@ -4,26 +4,29 @@
 
 - **Operating System:** Windows 10 (64-bit) or Windows 11 (64-bit)
 - **WebView2 Runtime:** Microsoft Edge WebView2 Runtime (preinstalled on Windows 11 and most updated Windows 10 systems)
-- **External ADB:** Official Google Android SDK Platform-Tools (`adb.exe`), installed separately. PRUNIQ does **not** bundle or automatically download Platform-Tools.
+- **ADB:** Google's Android SDK Platform-Tools (`adb.exe`). PRUNIQ downloads them for you on first launch (one click, from Google), or uses an ADB you already have. PRUNIQ does **not** ship Google's binaries inside its installer.
 
 ## 1. Install PRUNIQ (Prebuilt Installers)
 
-When published installers are available for a release:
-- **NSIS Installer (`*x64-setup.exe`):** Standard Windows setup executable.
-- **MSI Installer (`*x64*.msi`):** Standard Windows Installer package.
+Download the installer from the [Releases page](https://github.com/shaheeralii/PRUNIQ/releases):
+- **NSIS installer (`*x64-setup.exe`):** standard Windows setup, recommended.
+- **MSI installer (`*x64*.msi`):** Windows Installer package, for managed or scripted installs.
 
-> **Unsigned Build Notice:** Unsigned open-source builds may trigger a Windows Defender SmartScreen "Unknown publisher" prompt. Only run installers built from verified sources (`https://github.com/shaheeralii/PRUNIQ`).
+> **Unsigned build:** the installers are not code-signed, so Windows SmartScreen may show "Windows protected your PC". Choose **More info**, then **Run anyway**. To confirm the file is the one published on GitHub, compare its hash with `SHA256SUMS.txt` from the same release:
+> ```powershell
+> Get-FileHash .\PRUNIQ_*_x64-setup.exe -Algorithm SHA256
+> ```
+> Only run installers obtained from `https://github.com/shaheeralii/PRUNIQ`.
 
-## 2. Install Official Android SDK Platform-Tools (External ADB)
+## 2. Set Up ADB
 
-- **Option A — Official `winget` package:**
+- **Recommended — one click in PRUNIQ:** open **Devices** and click **Download & set up ADB**. PRUNIQ downloads Google's official `platform-tools-latest-windows.zip` from `dl.google.com` over HTTPS, unpacks it into its own data folder (`%APPDATA%\io.github.shaheeralii.pruniq\platform-tools`), and checks that `adb version` runs. Clicking the button means you accept the [Android SDK License Agreement](https://developer.android.com/studio/terms). This is the only time PRUNIQ uses the internet. To remove the download, delete that folder.
+- **Already have ADB?** PRUNIQ uses it automatically if it is on your `PATH`, or you can enter the full path to `adb.exe` under **I already have adb.exe** or in **Settings**. Your own ADB always takes priority over the downloaded one.
+- **Manual install (optional):**
   ```powershell
   winget install -e --id Google.PlatformTools
   ```
-- **Option B — Official Google ZIP:**
-  1. Download Platform-Tools from `https://developer.android.com/tools/releases/platform-tools`.
-  2. Extract to a local folder (for example, `C:\Tools\platform-tools`).
-  3. Either add that directory to your Windows User `PATH` or set the full path to `adb.exe` inside PRUNIQ (**Devices & ADB** or **Settings**).
+  or download Platform-Tools from `https://developer.android.com/tools/releases/platform-tools`, extract it (for example to `C:\Tools\platform-tools`), and add that folder to your Windows User `PATH`.
 
 Verify ADB in a new PowerShell window:
 

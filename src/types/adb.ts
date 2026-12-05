@@ -1,4 +1,4 @@
-export type AdbSource = "custom" | "path" | "not_found";
+export type AdbSource = "custom" | "path" | "app_managed" | "not_found";
 
 export interface AdbStatus {
   available: boolean;

@@ -2,9 +2,9 @@
 
 ## Local-First Safety Architecture
 
-**PRUNIQ — Android Debloating Toolkit** runs locally on Windows and communicates with connected Android devices over wired USB Debugging (ADB). The implemented backend enforces the following boundaries:
+**PRUNIQ** runs locally on Windows and communicates with connected Android devices over wired USB Debugging (ADB). The implemented backend enforces the following boundaries:
 
-1. **Closed Typed Command Allow-Lists (`src-tauri/src/adb/command_specs.rs`):** Every ADB invocation is constructed from a closed Rust enum (`AdbReadOnlyCommand` for read-only queries, `AdbMutatingCommand` for reversible Phase 4 operations) and passed directly as process `argv` without shell string interpolation.
+1. **Closed Typed Command Allow-Lists (`src-tauri/src/adb/command_specs.rs`):** Every ADB invocation is constructed from a closed Rust enum (`AdbReadOnlyCommand` for read-only queries, `AdbMutatingCommand` for reversible package operations) and passed directly as process `argv` without shell string interpolation.
 2. **Input Validation (`src-tauri/src/adb/validation.rs`):** Opaque device serials reject empty values, whitespace, control characters, and lengths over 256 bytes, and device-scoped commands verify the serial against recently discovered authorized devices. Package identifiers use hand-written segment validation (explicitly allowing `android`).
 3. **Disable Protections & Confirmation (`src-tauri/src/operations/`):** Disabling 14 core immutable system components (non-exhaustive) and the active or sole detected launcher/keyboard is blocked in Rust, with conservative name-based fallbacks if dynamic probes fail. Mutations require an explicit Android User ID, `confirmed: true`, and an exclusive per-device Tokio mutex lock (`DeviceLockManager`).
 4. **Reversible Operations Only:** Implemented mutating commands are restricted to `pm disable-user`, `pm enable`, `pm default-state`, and `pm disable-until-used`. Destructive commands (`pm uninstall`, `pm clear`, `pm install`, `am force-stop`, reboots) are not implemented.

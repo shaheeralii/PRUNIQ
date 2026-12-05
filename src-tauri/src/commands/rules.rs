@@ -1,9 +1,7 @@
 use tauri::State;
 
 use crate::core::errors::AdtError;
-use crate::rules::models::{
-    DeviceMatchContext, RecommendationBatchResult, RuleDatabaseSummary,
-};
+use crate::rules::models::{DeviceMatchContext, RecommendationBatchResult, RuleDatabaseSummary};
 use crate::AppState;
 
 #[tauri::command]

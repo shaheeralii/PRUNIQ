@@ -1,4 +1,4 @@
-# Contributing to PRUNIQ — Android Debloating Toolkit
+# Contributing to PRUNIQ
 
 Contributions are welcome. PRUNIQ prioritizes device safety, reversibility, honest Android compatibility reporting, and evidence-backed recommendations.
 
@@ -34,3 +34,12 @@ Every rule in `data/package-rules/rules.json` must match [`data/package-rules/sc
 - Never mark a rule `verified` without real supporting evidence (`sourceReferences`, `deviceModelOrCodename`, `androidVersion`, `testDate`, `observedBehavior`, `limitations`), `lastVerifiedDate`, and `reviewer`.
 - Never fabricate device test claims or mark unknown packages safe by default.
 - See [`data/package-rules/README.md`](data/package-rules/README.md).
+
+## Releasing
+
+Versions use a simple `major.minor` scheme (1.0, 1.1, 1.2, 2.0 ...). `package.json` is the only place to change it (use the `x.y.0` form, for example `1.1.0`).
+
+1. Update `version` in `package.json` and `src-tauri/Cargo.toml`, run `cargo test` once so `Cargo.lock` updates, and add a section to `CHANGELOG.md`.
+2. Open a pull request from a `release/x.y` branch into `main` and wait for CI to pass.
+3. After merging, tag the merge commit and push the tag (`git tag v1.1` then `git push origin v1.1`). The tag must match `package.json` (`1.1.0` becomes `v1.1`).
+4. CI builds the NSIS and MSI installers, writes `SHA256SUMS.txt` and publishes the GitHub Release automatically.

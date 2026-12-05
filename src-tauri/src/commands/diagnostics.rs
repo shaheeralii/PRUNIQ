@@ -74,12 +74,13 @@ pub fn compare_memory_snapshots(
 ) -> Result<MemoryComparison, AdtError> {
     validate_device_serial(&serial)?;
     let cache = state.cache.read().unwrap_or_else(PoisonError::into_inner);
-    let snapshots = cache
-        .memory_snapshots
-        .get(&serial)
-        .ok_or_else(|| AdtError::OperationNotFound {
-            operation_id: before_id.clone(),
-        })?;
+    let snapshots =
+        cache
+            .memory_snapshots
+            .get(&serial)
+            .ok_or_else(|| AdtError::OperationNotFound {
+                operation_id: before_id.clone(),
+            })?;
 
     let before = snapshots
         .iter()

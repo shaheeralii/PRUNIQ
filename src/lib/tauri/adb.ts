@@ -24,6 +24,16 @@ export async function detectAdb(customPath?: string): Promise<AdbStatus> {
   });
 }
 
+/** Downloads Google's official platform-tools into PRUNIQ's own folder (user-initiated). */
+export async function installPlatformTools(): Promise<AdbStatus> {
+  return invoke<AdbStatus>("install_platform_tools");
+}
+
+/** Restarts the ADB server and returns the refreshed device list. */
+export async function restartAdb(): Promise<AdbDevice[]> {
+  return invoke<AdbDevice[]>("restart_adb");
+}
+
 export async function listDevices(): Promise<AdbDevice[]> {
   return invoke<AdbDevice[]>("list_devices");
 }

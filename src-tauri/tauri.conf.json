@@ -1,8 +1,8 @@
 {
     "$schema":  "https://schema.tauri.app/config/2",
     "productName":  "PRUNIQ",
-    "version":  "0.1.0",
-    "identifier":  "org.adt.android-debloating-toolkit",
+    "version":  "../package.json",
+    "identifier":  "io.github.shaheeralii.pruniq",
     "build":  {
                   "beforeDevCommand":  "npm run dev",
                   "devUrl":  "http://localhost:1420",
@@ -13,7 +13,7 @@
                 "windows":  [
                                 {
                                     "label":  "main",
-                                    "title":  "PRUNIQ — Android Debloating Toolkit",
+                                    "title":  "PRUNIQ",
                                     "width":  1240,
                                     "height":  780,
                                     "minWidth":  920,
@@ -38,7 +38,7 @@
                    "category":  "Utility",
                    "copyright":  "Copyright © 2026 Syed Shaheer Ali",
                    "license":  "Apache-2.0",
-                   "shortDescription":  "Local-first Android package management desktop utility using external ADB",
-                   "longDescription":  "PRUNIQ (Android Debloating Toolkit) is an offline-first Windows desktop utility for inspecting connected Android devices, scanning installed packages, reviewing conservative evidence-based recommendations, and performing reversible package management with local SQLite recovery snapshots."
+                   "shortDescription":  "Local-first Android app manager for Windows, working over ADB without root",
+                   "longDescription":  "PRUNIQ is an offline-first Windows desktop utility for inspecting connected Android devices, scanning installed packages, reviewing conservative evidence-based recommendations, and performing reversible package management with local SQLite recovery snapshots."
                }
 }

@@ -4,7 +4,7 @@ on:
   push:
     branches:
       - main
-      - "phase-8/**"
+      - "release/**"
     tags:
       - "v*"
   pull_request:
@@ -285,3 +285,80 @@ jobs:
           name: pruniq-windows-x64-msi
           if-no-files-found: error
           path: src-tauri/target/release/bundle/msi/*.msi
+
+  publish-release:
+    name: Publish GitHub Release (unsigned installers and checksums)
+    runs-on: ubuntu-latest
+    needs: [windows-nsis-package, windows-msi-package]
+    if: startsWith(github.ref, 'refs/tags/v')
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify the tag matches the app version
+        shell: bash
+        run: |
+          version=$(node -p "require('./package.json').version")
+          IFS=. read -r major minor patch <<< "$version"
+          if [ "$patch" = "0" ]; then
+            expected="v${major}.${minor}"
+          else
+            expected="v${major}.${minor}.${patch}"
+          fi
+          if [ "$GITHUB_REF_NAME" != "$expected" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match package.json version $version (expected $expected)."
+            exit 1
+          fi
+
+      - name: Download installers
+        uses: actions/download-artifact@v4
+        with:
+          pattern: pruniq-windows-x64-*
+          path: release-assets
+          merge-multiple: true
+
+      - name: Create SHA-256 checksums
+        working-directory: release-assets
+        shell: bash
+        run: |
+          ls -la
+          sha256sum -- * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Write release notes
+        shell: bash
+        run: |
+          {
+            echo "## PRUNIQ ${GITHUB_REF_NAME}"
+            echo
+            echo "Windows 10/11 (64-bit). Choose either installer:"
+            echo "- \`.exe\` (NSIS): standard setup, recommended"
+            echo "- \`.msi\`: for managed or scripted installs"
+            echo
+            echo "### First launch"
+            echo "Click **Download & set up ADB** on the Devices screen. PRUNIQ downloads Google's official Android platform-tools into its own folder."
+            echo
+            echo "### Windows SmartScreen warning"
+            echo "These installers are not code-signed, so Windows may show \"Windows protected your PC\". This is expected for unsigned open-source builds. Check the installer against \`SHA256SUMS.txt\`, then choose **More info** and **Run anyway**."
+            echo
+            echo "### Verify your download (PowerShell)"
+            echo '```powershell'
+            echo 'Get-FileHash .\<installer-file> -Algorithm SHA256'
+            echo '```'
+            echo "The hash must match the matching line in \`SHA256SUMS.txt\`."
+            echo
+            echo "See [CHANGELOG.md](https://github.com/${GITHUB_REPOSITORY}/blob/${GITHUB_REF_NAME}/CHANGELOG.md) for what is included."
+          } > release-notes.md
+          cat release-notes.md
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          gh release create "$GITHUB_REF_NAME" release-assets/* \
+            --title "PRUNIQ $GITHUB_REF_NAME" \
+            --notes-file release-notes.md \
+            --verify-tag

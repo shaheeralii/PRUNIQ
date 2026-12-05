@@ -2,12 +2,11 @@
   height: 100vh;
   width: 100%;
   display: grid;
-  grid-template-rows: 46px minmax(0, 1fr) 28px;
+  grid-template-rows: 52px minmax(0, 1fr);
   grid-template-columns: 232px minmax(0, 1fr);
   grid-template-areas:
     "topbar topbar"
-    "sidebar workspace"
-    "statusbar statusbar";
+    "sidebar workspace";
   background: var(--bg-canvas);
   color: var(--text-primary);
   overflow: hidden;
@@ -29,22 +28,6 @@
   align-items: center;
   gap: 10px;
   min-width: 0;
-}
-
-.brandMark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  border-radius: var(--radius);
-  background: var(--accent-soft);
-  border: 1px solid var(--accent-border);
-  color: var(--accent-text);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
 }
 
 .brandTitle {
@@ -84,15 +67,6 @@
   justify-content: space-between;
   padding: 14px 10px;
   overflow-y: auto;
-}
-
-.navSectionLabel {
-  margin: 0 0 8px 10px;
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text-muted);
 }
 
 .navList {
@@ -207,7 +181,7 @@
 
 .targetDotActive {
   background: var(--accent);
-  box-shadow: 0 0 8px rgba(16, 185, 129, 0.7);
+  box-shadow: 0 0 8px var(--accent-glow);
 }
 
 .targetModel {
@@ -249,36 +223,16 @@
   font-weight: 500;
 }
 
-.statusBar {
-  grid-area: statusbar;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 0 16px;
-  background: var(--bg-surface);
-  border-top: 1px solid var(--border-subtle);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--text-muted);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  overflow: hidden;
-}
-
-.statusCluster {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-width: 0;
-}
-
-.statusSep {
-  color: var(--border-strong);
-}
-
 @media (max-width: 820px) {
   .appFrame {
     grid-template-columns: 196px minmax(0, 1fr);
   }
+}
+
+
+.brandLogo {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  flex-shrink: 0;
 }
