@@ -38,9 +38,15 @@ fn fixture_database_validates_and_resolves_all_precedence_tiers() {
         },
     );
     assert_eq!(exact.match_scope, MatchScope::ExactDevice);
-    assert_eq!(exact.matched_rule_id.as_deref(), Some("fixture-promo-exact-a52sxq"));
+    assert_eq!(
+        exact.matched_rule_id.as_deref(),
+        Some("fixture-promo-exact-a52sxq")
+    );
     assert_eq!(exact.risk, RiskClassification::RecommendedToDisable);
-    assert_eq!(exact.verification_status, Some(VerificationStatus::Verified));
+    assert_eq!(
+        exact.verification_status,
+        Some(VerificationStatus::Verified)
+    );
     assert_eq!(exact.evidence.len(), 1);
 
     // Manufacturer match (different Samsung device)
@@ -54,7 +60,10 @@ fn fixture_database_validates_and_resolves_all_precedence_tiers() {
         },
     );
     assert_eq!(mfg.match_scope, MatchScope::Manufacturer);
-    assert_eq!(mfg.matched_rule_id.as_deref(), Some("fixture-promo-samsung"));
+    assert_eq!(
+        mfg.matched_rule_id.as_deref(),
+        Some("fixture-promo-samsung")
+    );
     assert_eq!(mfg.risk, RiskClassification::DoNotDisable);
 
     // API match (non-Samsung on API 33)
@@ -82,7 +91,10 @@ fn fixture_database_validates_and_resolves_all_precedence_tiers() {
         },
     );
     assert_eq!(general.match_scope, MatchScope::General);
-    assert_eq!(general.matched_rule_id.as_deref(), Some("fixture-promo-general"));
+    assert_eq!(
+        general.matched_rule_id.as_deref(),
+        Some("fixture-promo-general")
+    );
     assert_eq!(general.risk, RiskClassification::RecommendedToDisable);
 }
 
@@ -100,7 +112,10 @@ fn fixture_conflict_resolution_prefers_more_restrictive_risk_and_records_conflic
         },
     );
     assert_eq!(rec.risk, RiskClassification::Caution);
-    assert_eq!(rec.matched_rule_id.as_deref(), Some("fixture-conflict-caution"));
+    assert_eq!(
+        rec.matched_rule_id.as_deref(),
+        Some("fixture-conflict-caution")
+    );
     assert!(rec.conflict_detected);
     assert!(rec.conflict_note.is_some());
 }
@@ -113,10 +128,7 @@ fn fixture_batch_evaluation_handles_special_android_package_and_unknowns() {
 
     let batch = engine
         .evaluate_batch(
-            &[
-                "android".to_string(),
-                "com.unknown.thirdparty".to_string(),
-            ],
+            &["android".to_string(), "com.unknown.thirdparty".to_string()],
             &DeviceMatchContext::default(),
         )
         .expect("batch evaluation should succeed");

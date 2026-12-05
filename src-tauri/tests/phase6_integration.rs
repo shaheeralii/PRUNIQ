@@ -90,13 +90,19 @@ Total RAM: 5,734,400K (status normal)
     assert_eq!(cmp.cached_delta_kb, Some(50_000));
     assert_eq!(cmp.used_estimated_delta_kb, Some(-150_000));
     assert_eq!(cmp.process_count_delta, Some(-3));
-    assert_eq!(cmp.top_process_deltas[0].process_name, "com.example.backgroundapp");
+    assert_eq!(
+        cmp.top_process_deltas[0].process_name,
+        "com.example.backgroundapp"
+    );
     assert_eq!(cmp.top_process_deltas[0].delta_kb, -112_500);
     assert!(!cmp.interpretation_notes.is_empty());
 
     // Audit strictly read-only invocations: never runs force-stop or kill.
     for inv in service.runner().invocations() {
-        assert!(!inv.args.iter().any(|a| a.contains("force-stop") || a == "kill"));
+        assert!(!inv
+            .args
+            .iter()
+            .any(|a| a.contains("force-stop") || a == "kill"));
     }
 }
 
