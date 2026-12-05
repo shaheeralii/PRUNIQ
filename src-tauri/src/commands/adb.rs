@@ -5,14 +5,16 @@ use std::time::Instant;
 use tauri::State;
 
 use crate::adb::detection::resolve_adb_executable;
+use crate::adb::provision;
 use crate::adb::validation::validate_device_serial;
 use crate::android::device_info;
 use crate::core::errors::AdtError;
 use crate::core::models::{AdbDevice, AdbSource, AdbStatus, BasicDeviceInfo};
 use crate::{AppState, DEVICE_CACHE_TTL};
 
-/// Detects ADB via an optional user-configured executable path or the system PATH,
-/// verifies availability by running `adb version`, and returns structured status.
+/// Detects ADB via an optional user-configured executable path, the system PATH, or the
+/// copy PRUNIQ downloaded, verifies availability by running `adb version`, and returns
+/// structured status.
 #[tauri::command]
 pub async fn detect_adb(
     custom_path: Option<String>,
@@ -23,7 +25,41 @@ pub async fn detect_adb(
         .filter(|p| !p.is_empty())
         .map(PathBuf::from);
 
-    let resolved = match resolve_adb_executable(normalized_custom.as_deref()) {
+    detect_with(normalized_custom, &state).await
+}
+
+/// Downloads Google's official Android platform-tools into PRUNIQ's own data folder
+/// (only when the user asks for it), then verifies the result by running `adb version`.
+#[tauri::command]
+pub async fn install_platform_tools(state: State<'_, AppState>) -> Result<AdbStatus, AdtError> {
+    let tools_dir = state.managed_tools_dir.clone();
+    let install_dir = tools_dir.clone();
+    tokio::task::spawn_blocking(move || provision::install_platform_tools(&install_dir))
+        .await
+        .map_err(|err| AdtError::ToolInstallFailed {
+            message: err.to_string(),
+        })??;
+
+    // A previously configured custom path may be the reason ADB was missing, so resolve
+    // without it; the frontend clears the field after a successful setup.
+    match detect_with(None, &state).await {
+        Ok(status) => Ok(status),
+        Err(err) => {
+            // Never keep a download that does not run.
+            let _ = std::fs::remove_dir_all(&tools_dir);
+            Err(err)
+        }
+    }
+}
+
+async fn detect_with(
+    normalized_custom: Option<PathBuf>,
+    state: &State<'_, AppState>,
+) -> Result<AdbStatus, AdtError> {
+    let resolved = match resolve_adb_executable(
+        normalized_custom.as_deref(),
+        Some(&state.managed_tools_dir),
+    ) {
         Ok(pair) => pair,
         Err(AdtError::AdbNotFound) => {
             let mut cache = state.cache.write().unwrap_or_else(PoisonError::into_inner);
@@ -62,12 +98,19 @@ pub async fn detect_adb(
     })
 }
 
+/// Restarts the ADB server (kill-server, start-server) and returns the refreshed device list.
+#[tauri::command]
+pub async fn restart_adb(state: State<'_, AppState>) -> Result<Vec<AdbDevice>, AdtError> {
+    let adb_path = resolve_cached_or_path_adb(&state)?;
+    state.service.restart_server(&adb_path).await
+}
+
 /// Lists connected ADB devices via `adb devices -l` and refreshes the in-memory
 /// discovered-device snapshot used to verify explicit device serials.
 #[tauri::command]
 pub async fn list_devices(state: State<'_, AppState>) -> Result<Vec<AdbDevice>, AdtError> {
     let adb_path = resolve_cached_or_path_adb(&state)?;
-    let devices = state.service.list_devices(&adb_path).await?;
+    let devices = state.service.list_devices_resilient(&adb_path).await?;
 
     {
         let mut cache = state.cache.write().unwrap_or_else(PoisonError::into_inner);
@@ -116,7 +159,7 @@ pub(crate) async fn resolve_adb_and_recent_devices(
     let discovered_devices = match recent_devices {
         Some(list) => list,
         None => {
-            let refreshed = state.service.list_devices(&adb_path).await?;
+            let refreshed = state.service.list_devices_resilient(&adb_path).await?;
             let mut cache = state.cache.write().unwrap_or_else(PoisonError::into_inner);
             cache.discovered_devices = refreshed.clone();
             cache.discovered_at = Some(Instant::now());
@@ -136,6 +179,6 @@ fn resolve_cached_or_path_adb(state: &State<'_, AppState>) -> Result<PathBuf, Ad
         cache.custom_adb_path.clone()
     };
 
-    let (adb_path, _) = resolve_adb_executable(custom.as_deref())?;
+    let (adb_path, _) = resolve_adb_executable(custom.as_deref(), Some(&state.managed_tools_dir))?;
     Ok(adb_path)
 }

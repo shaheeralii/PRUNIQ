@@ -1,7 +1,7 @@
 {
-    "name": "android-debloating-toolkit",
+    "name": "pruniq",
     "private": true,
-    "version": "0.1.0",
+    "version": "1.0.0",
     "type": "module",
     "scripts": {
         "dev": "vite",
@@ -24,7 +24,7 @@
         "@vitejs/plugin-react": "^4.3.4",
         "typescript": "^5.7.0",
         "vite": "^6.0.0",
-        "vitest": "^3.0.0"
+        "vitest": "^5.1.2"
     },
     "license": "Apache-2.0",
     "repository": {

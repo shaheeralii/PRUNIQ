@@ -7,6 +7,7 @@ interface AlertBannerProps {
   detail?: string | null;
   items?: string[];
   onDismiss?: () => void;
+  action?: { label: string; onClick: () => void };
 }
 
 export function AlertBanner({
@@ -15,6 +16,7 @@ export function AlertBanner({
   detail,
   items,
   onDismiss,
+  action,
 }: AlertBannerProps) {
   const toneClass = tone === "info" ? "" : styles[tone];
   const icon =
@@ -36,10 +38,19 @@ export function AlertBanner({
           {icon}
           <span className={styles.title}>{title}</span>
         </span>
-        {onDismiss && (
-          <button type="button" className={styles.dismiss} onClick={onDismiss}>
-            Dismiss
-          </button>
+        {(action || onDismiss) && (
+          <span className={styles.actions}>
+            {action && (
+              <button type="button" className={styles.dismiss} onClick={action.onClick}>
+                {action.label}
+              </button>
+            )}
+            {onDismiss && (
+              <button type="button" className={styles.dismiss} onClick={onDismiss}>
+                Dismiss
+              </button>
+            )}
+          </span>
         )}
       </div>
       {detail && <p className={styles.detail}>{detail}</p>}

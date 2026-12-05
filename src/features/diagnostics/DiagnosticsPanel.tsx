@@ -21,6 +21,7 @@ interface DiagnosticsPanelProps {
   onCaptureMemory: (label: string) => void;
   onCompareSnapshots: (beforeId: string, afterId: string) => void;
   onRefreshStorage: () => void;
+  onGoToDevices: () => void;
 }
 
 function formatSignedKb(delta: number | null): string {
@@ -48,6 +49,7 @@ export function DiagnosticsPanel({
   onCaptureMemory,
   onCompareSnapshots,
   onRefreshStorage,
+  onGoToDevices,
 }: DiagnosticsPanelProps) {
   const [labelInput, setLabelInput] = useState("");
   const [beforeId, setBeforeId] = useState("");
@@ -78,10 +80,13 @@ export function DiagnosticsPanel({
   if (!selectedSerial) {
     return (
       <section className={styles.card}>
-        <h2 className={styles.heading}>Memory & Storage Diagnostics</h2>
-        <p className={styles.muted}>
-          Select an authorized device from Devices & ADB to run read-only RAM snapshots, process inspection, and storage diagnostics.
-        </p>
+        <h2 className={styles.heading}>Memory & Storage</h2>
+        <p className={styles.muted}>No device selected.</p>
+        <div>
+          <button type="button" className={styles.button} onClick={onGoToDevices}>
+            Go to Devices
+          </button>
+        </div>
       </section>
     );
   }

@@ -8,7 +8,7 @@
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
-  padding: 16px 18px;
+  padding: var(--card-padding);
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -51,7 +51,7 @@
 }
 
 .select {
-  padding: 7px 10px;
+  padding: var(--control-padding);
   border: 1px solid var(--border-default);
   border-radius: var(--radius);
   background: var(--bg-input);
@@ -63,7 +63,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 12px;
+  padding: var(--btn-padding);
   border: 1px solid var(--border-default);
   border-radius: var(--radius);
   background: var(--bg-elevated);
@@ -82,14 +82,14 @@
 .buttonPrimary {
   background: var(--accent);
   border-color: var(--accent);
-  color: #04130d;
+  color: var(--on-accent);
   font-weight: 600;
 }
 
 .buttonPrimary:hover:not(:disabled) {
   background: var(--accent-hover);
   border-color: var(--accent-hover);
-  color: #ffffff;
+  color: var(--on-accent-hover);
 }
 
 .buttonDanger {
@@ -99,7 +99,7 @@
 }
 
 .buttonDanger:hover:not(:disabled) {
-  background: rgba(239, 68, 68, 0.22);
+  background: var(--status-err-bg-strong);
 }
 
 .button:disabled {

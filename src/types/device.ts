@@ -10,6 +10,18 @@ export interface DeviceIdentification {
   buildFingerprint: string | null;
   securityPatch: string | null;
   kernelVersion: string | null;
+  brand?: string | null;
+  marketingName?: string | null;
+  osSkin?: string | null;
+  buildDate?: string | null;
+  firstApiLevel?: number | null;
+  bootloader?: string | null;
+  baseband?: string | null;
+  bootloaderLocked?: boolean | null;
+  verifiedBootState?: string | null;
+  encryption?: string | null;
+  trebleEnabled?: boolean | null;
+  selinux?: string | null;
 }
 
 export interface CpuInfo {
@@ -17,6 +29,15 @@ export interface CpuInfo {
   supportedAbis: string[];
   model: string | null;
   coreCount: number | null;
+  soc?: string | null;
+  board?: string | null;
+  gpu?: string | null;
+  clusters?: CpuCluster[];
+}
+
+export interface CpuCluster {
+  maxMhz: number;
+  cores: number;
 }
 
 export interface MemoryInfo {
@@ -24,6 +45,7 @@ export interface MemoryInfo {
   availableKb: number | null;
   freeKb: number | null;
   cachedKb: number | null;
+  swapTotalKb?: number | null;
 }
 
 export interface StorageInfo {
@@ -39,6 +61,7 @@ export interface DisplayInfo {
   overrideSize: string | null;
   physicalDensity: number | null;
   overrideDensity: number | null;
+  refreshRatesHz?: number[];
 }
 
 export interface BatteryInfo {
@@ -47,6 +70,10 @@ export interface BatteryInfo {
   temperatureC: number | null;
   status: string | null;
   chargingSource: string | null;
+  health?: string | null;
+  voltageMv?: number | null;
+  technology?: string | null;
+  cycleCount?: number | null;
 }
 
 export interface DeviceHardware {

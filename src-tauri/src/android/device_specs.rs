@@ -4,9 +4,13 @@ use crate::adb::command_specs::AdbReadOnlyCommand;
 use crate::adb::device_discovery::verify_authorized_device;
 use crate::adb::process_runner::ProcessRunner;
 use crate::adb::service::AdbService;
-use crate::android::parsers::getprop::{parse_abi_list, parse_getprop_all, prop_first};
+use crate::android::parsers::getprop::{
+    detect_os_skin, parse_abi_list, parse_baseband, parse_bootloader_locked, parse_encryption,
+    parse_getprop_all, parse_soc, prop_bool, prop_first,
+};
 use crate::android::parsers::hardware::{
-    parse_battery_dumpsys, parse_cpuinfo, parse_df_data, parse_kernel_version, parse_meminfo,
+    parse_battery_dumpsys, parse_cpu_clusters, parse_cpuinfo, parse_df_data, parse_getenforce,
+    parse_gpu_from_surfaceflinger, parse_kernel_version, parse_meminfo, parse_refresh_rates,
     parse_wm_density, parse_wm_size,
 };
 use crate::core::device_models::{
@@ -39,9 +43,7 @@ pub async fn get_device_specs<R: ProcessRunner>(
     let props = parse_getprop_all(&props_output.stdout);
 
     let raw_api_level = prop_first(&props, &["ro.build.version.sdk"]);
-    let api_level = raw_api_level
-        .as_deref()
-        .and_then(|v| v.parse::<u32>().ok());
+    let api_level = raw_api_level.as_deref().and_then(|v| v.parse::<u32>().ok());
 
     let kernel_version = match run_optional_probe(
         service,
@@ -58,7 +60,10 @@ pub async fn get_device_specs<R: ProcessRunner>(
     };
 
     let identification = DeviceIdentification {
-        manufacturer: prop_first(&props, &["ro.product.manufacturer", "ro.product.vendor.manufacturer"]),
+        manufacturer: prop_first(
+            &props,
+            &["ro.product.manufacturer", "ro.product.vendor.manufacturer"],
+        ),
         model: prop_first(&props, &["ro.product.model", "ro.product.vendor.model"]),
         codename: prop_first(&props, &["ro.product.device", "ro.build.product"]),
         product: prop_first(&props, &["ro.product.name", "ro.build.product"]),
@@ -69,6 +74,30 @@ pub async fn get_device_specs<R: ProcessRunner>(
         build_fingerprint: prop_first(&props, &["ro.build.fingerprint"]),
         security_patch: prop_first(&props, &["ro.build.version.security_patch"]),
         kernel_version,
+        brand: prop_first(&props, &["ro.product.brand", "ro.product.vendor.brand"]),
+        marketing_name: prop_first(
+            &props,
+            &[
+                "ro.product.marketname",
+                "ro.product.odm.marketname",
+                "ro.product.vendor.marketname",
+                "ro.config.marketing_name",
+            ],
+        ),
+        os_skin: detect_os_skin(&props),
+        build_date: prop_first(&props, &["ro.build.date"]),
+        first_api_level: prop_first(
+            &props,
+            &["ro.product.first_api_level", "ro.board.first_api_level"],
+        )
+        .and_then(|v| v.parse::<u32>().ok()),
+        bootloader: prop_first(&props, &["ro.bootloader", "ro.boot.bootloader"]),
+        baseband: parse_baseband(&props),
+        bootloader_locked: parse_bootloader_locked(&props),
+        verified_boot_state: prop_first(&props, &["ro.boot.verifiedbootstate"]),
+        encryption: parse_encryption(&props),
+        treble_enabled: prop_bool(&props, &["ro.treble.enabled"]),
+        selinux: None,
     };
 
     let mut cpu = match run_optional_probe(
@@ -84,6 +113,8 @@ pub async fn get_device_specs<R: ProcessRunner>(
         Some(out) => parse_cpuinfo(&out),
         None => CpuInfo::default(),
     };
+    cpu.soc = parse_soc(&props);
+    cpu.board = prop_first(&props, &["ro.product.board", "ro.board.platform"]);
     cpu.supported_abis = parse_abi_list(&props);
     cpu.architecture = cpu
         .supported_abis
@@ -91,7 +122,10 @@ pub async fn get_device_specs<R: ProcessRunner>(
         .cloned()
         .or_else(|| prop_first(&props, &["ro.product.cpu.abi"]));
     if cpu.model.is_none() {
-        cpu.model = prop_first(&props, &["ro.soc.model", "ro.board.platform", "ro.hardware"]);
+        cpu.model = prop_first(
+            &props,
+            &["ro.soc.model", "ro.board.platform", "ro.hardware"],
+        );
     }
 
     let memory = match run_optional_probe(
@@ -165,6 +199,54 @@ pub async fn get_device_specs<R: ProcessRunner>(
         None => BatteryInfo::default(),
     };
 
+    // Enrichment probes: many phones refuse some of these, so a failure here is silent
+    // and simply leaves the matching detail blank.
+    let mut identification = identification;
+    if let Some(out) = run_quiet_probe(
+        service,
+        adb_path,
+        &AdbReadOnlyCommand::CpuMaxFrequencies {
+            serial: target_serial.clone(),
+        },
+    )
+    .await?
+    {
+        cpu.clusters = parse_cpu_clusters(&out);
+    }
+    if let Some(out) = run_quiet_probe(
+        service,
+        adb_path,
+        &AdbReadOnlyCommand::SurfaceFlingerDump {
+            serial: target_serial.clone(),
+        },
+    )
+    .await?
+    {
+        cpu.gpu = parse_gpu_from_surfaceflinger(&out);
+    }
+    if let Some(out) = run_quiet_probe(
+        service,
+        adb_path,
+        &AdbReadOnlyCommand::DisplayDumpsys {
+            serial: target_serial.clone(),
+        },
+    )
+    .await?
+    {
+        display.refresh_rates_hz = parse_refresh_rates(&out);
+    }
+    if let Some(out) = run_quiet_probe(
+        service,
+        adb_path,
+        &AdbReadOnlyCommand::GetEnforce {
+            serial: target_serial.clone(),
+        },
+    )
+    .await?
+    {
+        identification.selinux = parse_getenforce(&out);
+    }
+
     Ok(DeviceSpecs {
         serial: target_serial,
         identification,
@@ -192,5 +274,19 @@ async fn run_optional_probe<R: ProcessRunner>(
             warnings.push(format!("{}: {err}", command.label()));
             Ok(None)
         }
+    }
+}
+
+/// Runs an enrichment probe. Only a lost connection is an error; any other failure
+/// (unsupported command, permission denied) yields `None` without a warning.
+async fn run_quiet_probe<R: ProcessRunner>(
+    service: &AdbService<R>,
+    adb_path: &Path,
+    command: &AdbReadOnlyCommand,
+) -> Result<Option<String>, AdtError> {
+    match service.execute_read_only(adb_path, command).await {
+        Ok(out) => Ok(Some(out.stdout)),
+        Err(err) if err.is_connection_loss() => Err(err),
+        Err(_) => Ok(None),
     }
 }

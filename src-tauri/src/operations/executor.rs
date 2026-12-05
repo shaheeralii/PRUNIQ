@@ -59,9 +59,7 @@ pub async fn execute_package_operations<R: ProcessRunner>(
         .any(|i| i.action == PackageAction::Disable);
 
     let protection_profile = if has_disable_action {
-        Some(
-            probe_device_protections(service, adb_path, &target_serial, discovered_devices).await?,
-        )
+        Some(probe_device_protections(service, adb_path, &target_serial, discovered_devices).await?)
     } else {
         None
     };
@@ -117,7 +115,7 @@ pub async fn execute_package_operations<R: ProcessRunner>(
                         blocked_reasons,
                         limitation_note: None,
                         error_message: Some(
-                            "Operation blocked by ADT package safety protections.".to_string(),
+                            "Operation blocked by PRUNIQ package safety protections.".to_string(),
                         ),
                         executed_at_ms: now_epoch_ms(),
                     };

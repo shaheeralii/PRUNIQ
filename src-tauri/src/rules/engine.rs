@@ -122,15 +122,16 @@ impl RuleEngine {
         let winner = top_matches[0];
         let scope = match_scope_for_specificity(max_specificity);
 
-        let distinct_risks: Vec<RiskClassification> = top_matches
-            .iter()
-            .map(|r| r.risk)
-            .fold(Vec::new(), |mut acc, risk| {
-                if !acc.contains(&risk) {
-                    acc.push(risk);
-                }
-                acc
-            });
+        let distinct_risks: Vec<RiskClassification> =
+            top_matches
+                .iter()
+                .map(|r| r.risk)
+                .fold(Vec::new(), |mut acc, risk| {
+                    if !acc.contains(&risk) {
+                        acc.push(risk);
+                    }
+                    acc
+                });
 
         let conflict_detected = distinct_risks.len() > 1;
         let conflict_note = if conflict_detected {
@@ -486,10 +487,18 @@ mod tests {
 
     #[test]
     fn does_not_match_constrained_rules_when_device_context_fields_are_missing() {
-        let mut mfg_only = make_rule("r-mfg", "com.example.scoped", RiskClassification::RecommendedToDisable);
+        let mut mfg_only = make_rule(
+            "r-mfg",
+            "com.example.scoped",
+            RiskClassification::RecommendedToDisable,
+        );
         mfg_only.manufacturers = vec!["samsung".to_string()];
 
-        let mut api_only = make_rule("r-api", "com.example.scoped", RiskClassification::RecommendedToDisable);
+        let mut api_only = make_rule(
+            "r-api",
+            "com.example.scoped",
+            RiskClassification::RecommendedToDisable,
+        );
         api_only.min_api_level = Some(21);
 
         let engine = engine_with(vec![mfg_only, api_only]);

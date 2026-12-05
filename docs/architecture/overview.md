@@ -23,7 +23,7 @@ Thin command handlers (`adb.rs`, `device.rs`, `packages.rs`, `rules.rs`, `operat
 | Module | Implemented Responsibilities |
 |---|---|
 | `core/` | Domain structs (`models.rs`, `device_models.rs`, `package_models.rs`, `diagnostics_models.rs`) and serializable `AdtError` (`errors.rs`). |
-| `adb/` | External ADB path lookup & version parsing (`detection.rs`), hand-written serial/package validation (`validation.rs`), closed `AdbReadOnlyCommand` & `AdbMutatingCommand` allow-lists (`command_specs.rs`), `TokioProcessRunner` + `MockProcessRunner` (`process_runner.rs`), `adb devices -l` parser (`device_discovery.rs`), and `AdbService` (`service.rs`). |
+| `adb/` | ADB path lookup & version parsing (`detection.rs`: custom path, then `PATH`, then the app-managed copy), user-triggered download of Google's official Platform-Tools with safe zip extraction (`provision.rs`), hand-written serial/package validation (`validation.rs`), closed `AdbReadOnlyCommand` & `AdbMutatingCommand` allow-lists (`command_specs.rs`), `TokioProcessRunner` + `MockProcessRunner` (`process_runner.rs`), `adb devices -l` parser (`device_discovery.rs`), and `AdbService` (`service.rs`). |
 | `android/` | Basic/full specs (`device_info.rs`, `device_specs.rs`), read-only capability probing (`capabilities.rs`), RAM/storage collectors & delta comparator (`diagnostics.rs`), offline app-label catalog lookup (`app_metadata.rs`), and output parsers (`parsers/`). |
 | `packages/` | Bulk `pm list packages` scanner & targeted `dumpsys package` inspector (`scanner.rs`), multi-signal categorization (`categorization.rs`), and filtering (`inventory.rs`). |
 | `rules/` | Rule/evidence models (`models.rs`), schema & evidence-enforcing loader (`loader.rs`), and deterministic precedence/conflict engine (`engine.rs`). |
@@ -33,5 +33,5 @@ Thin command handlers (`adb.rs`, `device.rs`, `packages.rs`, `rules.rs`, `operat
 
 ## Persistence & In-Memory State Boundaries
 
-- **Persisted in SQLite (`%APPDATA%\org.adt.android-debloating-toolkit\adt.db`):** `schema_migrations`, `devices` (random UUID v4, no raw serials), `package_cache`, `state_snapshots` (partial unique index enforces immutable `initial_baseline` alongside `pre_operation` rows), `operation_history` (structured actions and redacted error strings, never raw shell commands), and `settings`.
+- **Persisted in SQLite (`%APPDATA%\io.github.shaheeralii.pruniq\pruniq.db`):** `schema_migrations`, `devices` (random UUID v4, no raw serials), `package_cache`, `state_snapshots` (partial unique index enforces immutable `initial_baseline` alongside `pre_operation` rows), `operation_history` (structured actions and redacted error strings, never raw shell commands), and `settings`.
 - **In-Memory Session Only (`SessionCache`):** Active ADB serials, discovered device list, serial-to-UUID map, session memory snapshots (capped at 20 per serial), and measured session latency metrics.

@@ -7,17 +7,27 @@ import {
   IconCpu,
   IconDevices,
   IconHistory,
+  IconHelp,
   IconSettings,
-  IconShield,
 } from "./components/shared/Icons";
 import { StatusBadge } from "./components/shared/StatusBadge";
 import { AppManagerPanel } from "./features/app-manager/AppManagerPanel";
 import { DeviceInfoPanel } from "./features/device-info/DeviceInfoPanel";
 import { AdbDevicePanel } from "./features/devices/AdbDevicePanel";
+import { deviceDisplayName } from "./features/device-info/specSections";
+import { HelpPanel } from "./features/help/HelpPanel";
 import { DiagnosticsPanel } from "./features/diagnostics/DiagnosticsPanel";
 import { HistoryPanel } from "./features/history/HistoryPanel";
 import { SettingsPanel } from "./features/settings/SettingsPanel";
-import { detectAdb, listDevices, parseAdtError } from "./lib/tauri/adb";
+import { maskSerial } from "./lib/format";
+import logoUrl from "./assets/logo.png";
+import {
+  detectAdb,
+  installPlatformTools,
+  listDevices,
+  parseAdtError,
+  restartAdb,
+} from "./lib/tauri/adb";
 import { getDeviceCapabilities, getDeviceSpecs } from "./lib/tauri/device";
 import {
   captureMemorySnapshot,
@@ -82,21 +92,23 @@ type ActiveTab =
   | "apps"
   | "diagnostics"
   | "history"
-  | "settings";
+  | "settings"
+  | "help";
 
 const DEFAULT_SETTINGS: AppSettings = {
   customAdbPath: null,
-  autoScanOnSelect: false,
+  autoScanOnSelect: true,
   logLevel: "standard",
 };
 
 const SECTION_TITLES: Record<ActiveTab, string> = {
-  devices: "Devices & ADB Connection",
-  "device-info": "Device Specifications & Capabilities",
-  apps: "Installed Applications",
-  diagnostics: "Memory & Storage Diagnostics",
-  history: "Operation History & Recovery",
-  settings: "Settings & Redacted Diagnostics",
+  devices: "Devices",
+  "device-info": "Device",
+  apps: "Applications",
+  diagnostics: "Memory & Storage",
+  history: "History & Undo",
+  settings: "Settings",
+  help: "Help",
 };
 
 export function App() {
@@ -104,6 +116,7 @@ export function App() {
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
   const [customAdbPath, setCustomAdbPath] = useState("");
   const [adbStatus, setAdbStatus] = useState<AdbStatus | null>(null);
+  const [adbChecked, setAdbChecked] = useState(false);
   const [devices, setDevices] = useState<AdbDevice[]>([]);
   const [selectedSerial, setSelectedSerial] = useState<string | null>(null);
 
@@ -197,7 +210,7 @@ export function App() {
       specsOverride?: DeviceSpecs | null,
     ) => {
       const activeSpecs = specsOverride ?? deviceSpecs;
-      setLoadingMessage(`Scanning installed packages on ${serial}...`);
+      setLoadingMessage(`Scanning installed apps on ${maskSerial(serial)}...`);
       const result = await scanInstalledPackages(serial, userId);
       setInventory(result);
 
@@ -229,7 +242,7 @@ export function App() {
     async (serial: string, shouldAutoScan: boolean) => {
       setError(null);
       setLoadingMessage(
-        `Reading specifications, capabilities, and safety protections for ${serial}...`,
+        `Reading specifications, capabilities, and safety protections for ${maskSerial(serial)}...`,
       );
       try {
         const [specs, caps, prot, memSnaps, perf] = await Promise.all([
@@ -244,16 +257,18 @@ export function App() {
         setProtections(prot);
         setMemorySnapshots(memSnaps);
         setPerformanceMetrics(perf);
-        setSelectedUserId(caps.activeUserId);
-        if (caps.activeUserId !== null) {
-          const snapMap = await getPackageSnapshots(serial, caps.activeUserId);
+        const resolvedUserId =
+          caps.activeUserId ?? (caps.users.length === 1 ? caps.users[0].id : null);
+        setSelectedUserId(resolvedUserId);
+        if (resolvedUserId !== null) {
+          const snapMap = await getPackageSnapshots(serial, resolvedUserId);
           setSnapshots(snapMap);
         }
         await refreshHistory({ serial, allDevices: false });
         setHistoryAllDevices(false);
 
         if (shouldAutoScan) {
-          await runScanAndEvaluate(serial, caps.activeUserId, specs);
+          await runScanAndEvaluate(serial, resolvedUserId, specs);
         }
       } catch (err) {
         setError(parseAdtError(err));
@@ -288,6 +303,7 @@ export function App() {
     } catch (err) {
       setError(parseAdtError(err));
     } finally {
+      setAdbChecked(true);
       setLoadingMessage(null);
     }
   }, []);
@@ -309,6 +325,42 @@ export function App() {
         return;
       }
       const found = await listDevices();
+      setDevices(found);
+    } catch (err) {
+      setError(parseAdtError(err));
+    } finally {
+      setLoadingMessage(null);
+    }
+  };
+
+  const handleInstallAdb = async () => {
+    setError(null);
+    setLoadingMessage("Downloading Android platform-tools from Google...");
+    try {
+      const status = await installPlatformTools();
+      setAdbStatus(status);
+      setCustomAdbPath("");
+      if (settings.customAdbPath) {
+        // The saved custom path was not usable, so stop preferring it.
+        const saved = await saveAppSettings({ ...settings, customAdbPath: null });
+        setSettings(saved);
+      }
+      if (status.available) {
+        const found = await listDevices();
+        setDevices(found);
+      }
+    } catch (err) {
+      setError(parseAdtError(err));
+    } finally {
+      setLoadingMessage(null);
+    }
+  };
+
+  const handleRestartAdb = async () => {
+    setError(null);
+    setLoadingMessage("Restarting ADB...");
+    try {
+      const found = await restartAdb();
       setDevices(found);
     } catch (err) {
       setError(parseAdtError(err));
@@ -346,7 +398,7 @@ export function App() {
     setSelectedSerial(device.serial);
     clearSelectedDeviceData();
     await loadDeviceContext(device.serial, settings.autoScanOnSelect);
-    setActiveTab("device-info");
+    setActiveTab("apps");
   };
 
   const handleScanPackages = async () => {
@@ -566,17 +618,18 @@ export function App() {
   const uncertainHistoryCount = history.filter(
     (op) => op.status === "uncertain_timeout",
   ).length;
-  const targetModelLabel =
-    [deviceSpecs?.identification.manufacturer, deviceSpecs?.identification.model]
-      .filter(Boolean)
-      .join(" ") || selectedSerial;
+  const targetModelLabel = deviceSpecs
+    ? deviceDisplayName(deviceSpecs)
+    : selectedSerial
+      ? maskSerial(selectedSerial)
+      : null;
 
   return (
     <div className={styles.appFrame}>
       <header className={styles.topBar}>
         <div className={styles.brandGroup}>
-          <span className={styles.brandMark}>ADT</span>
-          <h1 className={styles.brandTitle}>Android Debloating Toolkit</h1>
+          <img src={logoUrl} alt="" className={styles.brandLogo} />
+          <h1 className={styles.brandTitle}>PRUNIQ</h1>
           <span className={styles.topDivider} aria-hidden="true" />
           <span className={styles.activeSectionLabel}>
             {SECTION_TITLES[activeTab]}
@@ -585,27 +638,13 @@ export function App() {
 
         <div className={styles.topStatusGroup}>
           <StatusBadge tone={adbStatus?.available ? "ok" : "warn"}>
-            {adbStatus?.available
-              ? `ADB ${adbStatus.adbVersion ?? "ready"}`
-              : "ADB unavailable"}
+            {adbStatus?.available ? "ADB ready" : "ADB not set up"}
           </StatusBadge>
-          {selectedSerial ? (
-            <StatusBadge tone="accent" icon={<IconShield size={12} />}>
-              {targetModelLabel}
-              {deviceSpecs?.identification.androidVersion
-                ? ` · Android ${deviceSpecs.identification.androidVersion}`
-                : ""}
-              {selectedUserId !== null ? ` · User ${selectedUserId}` : ""}
-            </StatusBadge>
-          ) : (
-            <StatusBadge tone="neutral">No device selected</StatusBadge>
-          )}
         </div>
       </header>
 
       <aside className={styles.sidebar} aria-label="Workspace navigation">
         <div>
-          <p className={styles.navSectionLabel}>Workspace</p>
           <nav className={styles.navList}>
             <button
               type="button"
@@ -616,9 +655,11 @@ export function App() {
             >
               <span className={styles.navLabelGroup}>
                 <IconDevices />
-                <span>Devices & ADB</span>
+                <span>Devices</span>
               </span>
-              <span className={styles.navCount}>{devices.length}</span>
+              {devices.length > 0 && (
+                <span className={styles.navCount}>{devices.length}</span>
+              )}
             </button>
 
             <button
@@ -626,12 +667,11 @@ export function App() {
               className={`${styles.navButton} ${
                 activeTab === "device-info" ? styles.navButtonActive : ""
               }`}
-              disabled={!selectedSerial}
               onClick={() => setActiveTab("device-info")}
             >
               <span className={styles.navLabelGroup}>
                 <IconCpu />
-                <span>Device Specs</span>
+                <span>Device</span>
               </span>
             </button>
 
@@ -640,7 +680,6 @@ export function App() {
               className={`${styles.navButton} ${
                 activeTab === "apps" ? styles.navButtonActive : ""
               }`}
-              disabled={!selectedSerial}
               onClick={() => setActiveTab("apps")}
             >
               <span className={styles.navLabelGroup}>
@@ -657,7 +696,6 @@ export function App() {
               className={`${styles.navButton} ${
                 activeTab === "diagnostics" ? styles.navButtonActive : ""
               }`}
-              disabled={!selectedSerial}
               onClick={() => setActiveTab("diagnostics")}
             >
               <span className={styles.navLabelGroup}>
@@ -683,15 +721,17 @@ export function App() {
                 <IconHistory />
                 <span>History & Undo</span>
               </span>
-              <span
-                className={`${styles.navCount} ${
-                  uncertainHistoryCount > 0 ? styles.navCountWarn : ""
-                }`}
-              >
-                {uncertainHistoryCount > 0
-                  ? `${uncertainHistoryCount}!`
-                  : history.length}
-              </span>
+              {(uncertainHistoryCount > 0 || history.length > 0) && (
+                <span
+                  className={`${styles.navCount} ${
+                    uncertainHistoryCount > 0 ? styles.navCountWarn : ""
+                  }`}
+                >
+                  {uncertainHistoryCount > 0
+                    ? `${uncertainHistoryCount}!`
+                    : history.length}
+                </span>
+              )}
             </button>
 
             <button
@@ -706,12 +746,25 @@ export function App() {
                 <span>Settings</span>
               </span>
             </button>
+
+            <button
+              type="button"
+              className={`${styles.navButton} ${
+                activeTab === "help" ? styles.navButtonActive : ""
+              }`}
+              onClick={() => setActiveTab("help")}
+            >
+              <span className={styles.navLabelGroup}>
+                <IconHelp />
+                <span>Help</span>
+              </span>
+            </button>
           </nav>
         </div>
 
         <section className={styles.targetCard} aria-label="Active target summary">
           <div className={styles.targetCardHeader}>
-            <span className={styles.targetHeading}>Active Target</span>
+            <span className={styles.targetHeading}>Connected device</span>
             <span
               className={`${styles.targetDot} ${
                 selectedSerial ? styles.targetDotActive : ""
@@ -722,27 +775,21 @@ export function App() {
           {selectedSerial ? (
             <>
               <span className={styles.targetModel}>{targetModelLabel}</span>
-              <span className={styles.targetMono}>{selectedSerial}</span>
               <span className={styles.targetMeta}>
-                Scope:{" "}
                 {selectedUserId !== null
-                  ? `Android User ${selectedUserId}`
-                  : "User unselected"}
+                  ? `Android user ${selectedUserId}`
+                  : "No user profile selected"}
               </span>
-              <span className={styles.targetMeta}>
-                Safety guard:{" "}
-                {protections
-                  ? protections.launcherDetectionUncertain ||
-                    protections.keyboardDetectionUncertain
-                    ? "Conservative fallback"
-                    : "Active"
-                  : "Pending"}
-              </span>
+              {protections &&
+                (protections.launcherDetectionUncertain ||
+                  protections.keyboardDetectionUncertain) && (
+                  <span className={styles.targetMeta}>
+                    Safety: conservative mode
+                  </span>
+                )}
             </>
           ) : (
-            <span className={styles.targetMeta}>
-              Connect and select an authorized Android device to begin.
-            </span>
+            <span className={styles.targetMeta}>No device selected</span>
           )}
         </section>
       </aside>
@@ -760,6 +807,11 @@ export function App() {
             title={error.message}
             detail={error.guidance}
             onDismiss={() => setError(null)}
+            action={
+              activeTab === "help"
+                ? undefined
+                : { label: "Troubleshoot", onClick: () => setActiveTab("help") }
+            }
           />
         )}
 
@@ -771,6 +823,8 @@ export function App() {
             devices={devices}
             selectedSerial={selectedSerial}
             busy={busy}
+            adbChecked={adbChecked}
+            onInstallAdb={() => void handleInstallAdb()}
             onCheckAdb={() => void handleCheckAdb(customAdbPath)}
             onRefreshDevices={() => void handleRefreshDevices()}
             onSelectDevice={(device) => void handleSelectDevice(device)}
@@ -796,6 +850,7 @@ export function App() {
               }
             }}
             busy={busy}
+            onGoToDevices={() => setActiveTab("devices")}
             onRefresh={() => {
               if (selectedSerial) {
                 void loadDeviceContext(selectedSerial, false);
@@ -826,6 +881,7 @@ export function App() {
             }
             onRequestOperations={(items) => void handleRequestOperations(items)}
             onDismissLastResult={() => setLastOperationResult(null)}
+            onGoToDevices={() => setActiveTab("devices")}
           />
         )}
 
@@ -840,6 +896,7 @@ export function App() {
             onCaptureMemory={(label) => void handleCaptureMemory(label)}
             onCompareSnapshots={(b, a) => void handleCompareMemory(b, a)}
             onRefreshStorage={() => void handleRefreshStorage()}
+            onGoToDevices={() => setActiveTab("devices")}
           />
         )}
 
@@ -872,6 +929,17 @@ export function App() {
           />
         )}
 
+        {activeTab === "help" && (
+          <HelpPanel
+            adbStatus={adbStatus}
+            busy={busy}
+            onInstallAdb={() => void handleInstallAdb()}
+            onCheckAdb={() => void handleCheckAdb(customAdbPath)}
+            onRestartAdb={() => void handleRestartAdb()}
+            onGoTo={setActiveTab}
+          />
+        )}
+
         {activeTab === "settings" && (
           <SettingsPanel
             settings={settings}
@@ -884,40 +952,13 @@ export function App() {
         )}
       </main>
 
-      <footer className={styles.statusBar}>
-        <div className={styles.statusCluster}>
-          <span>
-            ADB: {adbStatus?.available ? adbStatus.adbVersion ?? "ready" : "missing"}
-          </span>
-          <span className={styles.statusSep}>|</span>
-          <span>Storage: Local SQLite (Offline-First)</span>
-          {ruleDbSummary && (
-            <>
-              <span className={styles.statusSep}>|</span>
-              <span>
-                Rules: {ruleDbSummary.databaseVersion} ({ruleDbSummary.verifiedRules}{" "}
-                verified)
-              </span>
-            </>
-          )}
-        </div>
-        <div className={styles.statusCluster}>
-          {performanceMetrics?.lastPackageScanMs !== null &&
-          performanceMetrics?.lastPackageScanMs !== undefined ? (
-            <span>
-              Last scan: {performanceMetrics.lastPackageScanMs} ms (
-              {performanceMetrics.lastPackageCount ?? 0} pkgs)
-            </span>
-          ) : (
-            <span>No scan measured yet</span>
-          )}
-        </div>
-      </footer>
-
       {operationPreview && (
         <OperationPreviewDialog
           preview={operationPreview}
           executing={executingOperations}
+          labels={Object.fromEntries(
+            (inventory?.packages ?? []).map((p) => [p.packageName, p.label]),
+          )}
           onCancel={() => {
             setOperationPreview(null);
             setPendingItems([]);

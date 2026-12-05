@@ -241,3 +241,108 @@ export function filterInstalledPackages(
     return true;
   });
 }
+
+/** Shortens an ADB serial for display so the full identifier is never shown on screen. */
+export function maskSerial(serial: string): string {
+  if (serial.length <= 4) {
+    return "••••";
+  }
+  return `••••${serial.slice(-4)}`;
+}
+
+/** Plain-language label for where the ADB executable came from. */
+export function formatAdbSource(source: "custom" | "path" | "app_managed" | "not_found"): string {
+  switch (source) {
+    case "custom":
+      return "Custom path";
+    case "path":
+      return "System PATH";
+    case "app_managed":
+      return "Downloaded by PRUNIQ";
+    default:
+      return "Not found";
+  }
+}
+
+export function formatMhz(mhz: number): string {
+  return mhz >= 1000 ? `${parseFloat((mhz / 1000).toFixed(2))} GHz` : `${mhz} MHz`;
+}
+
+/** "2 × 2.4 GHz + 6 × 1.8 GHz" */
+export function formatClusters(clusters: { maxMhz: number; cores: number }[]): string {
+  return clusters.map((c) => `${c.cores} × ${formatMhz(c.maxMhz)}`).join(" + ");
+}
+
+export function formatRefreshRates(rates: number[]): string {
+  return `${rates.join(" / ")} Hz`;
+}
+
+export function formatBatteryHealth(health: string): string {
+  switch (health) {
+    case "good":
+      return "Good";
+    case "overheat":
+      return "Overheating";
+    case "dead":
+      return "Dead";
+    case "over_voltage":
+      return "Over voltage";
+    case "failure":
+      return "Failure";
+    case "cold":
+      return "Cold";
+    default:
+      return "Unknown";
+  }
+}
+
+export function formatBatteryStatus(status: string): string {
+  switch (status) {
+    case "charging":
+      return "Charging";
+    case "discharging":
+      return "Discharging";
+    case "not_charging":
+      return "Not charging";
+    case "full":
+      return "Full";
+    default:
+      return "Unknown";
+  }
+}
+
+export function formatChargingSource(source: string): string {
+  switch (source) {
+    case "ac":
+      return "AC adapter";
+    case "usb":
+      return "USB";
+    case "wireless":
+      return "Wireless";
+    default:
+      return "Not plugged in";
+  }
+}
+
+/** Storage as sold, estimated from the usable partition size (for example 106.8 GB -> "128 GB"). */
+export function formatMarketedStorage(totalKb: number | null | undefined): string | null {
+  if (!totalKb || totalKb <= 0) {
+    return null;
+  }
+  const gb = totalKb / (1024 * 1024);
+  const size = [8, 16, 32, 64, 128, 256, 512, 1024, 2048].find((s) => s >= gb);
+  if (size === undefined) {
+    return null;
+  }
+  return size >= 1024 ? `${size / 1024} TB` : `${size} GB`;
+}
+
+/** RAM as sold, estimated from the usable amount (for example 5.4 GB -> "6 GB"). */
+export function formatMarketedRam(totalKb: number | null | undefined): string | null {
+  if (!totalKb || totalKb <= 0) {
+    return null;
+  }
+  const gb = totalKb / (1024 * 1024);
+  const size = [1, 2, 3, 4, 6, 8, 12, 16, 18, 24, 32].find((s) => s >= gb);
+  return size === undefined ? null : `${size} GB`;
+}

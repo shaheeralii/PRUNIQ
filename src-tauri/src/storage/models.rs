@@ -24,7 +24,7 @@ impl Default for AppSettings {
     fn default() -> Self {
         Self {
             custom_adb_path: None,
-            auto_scan_on_select: false,
+            auto_scan_on_select: true,
             log_level: "standard".to_string(),
         }
     }

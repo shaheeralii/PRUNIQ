@@ -14,6 +14,20 @@ pub struct DeviceIdentification {
     pub build_fingerprint: Option<String>,
     pub security_patch: Option<String>,
     pub kernel_version: Option<String>,
+    pub brand: Option<String>,
+    pub marketing_name: Option<String>,
+    /// Manufacturer software skin, such as "One UI 6.1" or "Xiaomi HyperOS 1.0".
+    pub os_skin: Option<String>,
+    pub build_date: Option<String>,
+    /// Android API level the device originally shipped with.
+    pub first_api_level: Option<u32>,
+    pub bootloader: Option<String>,
+    pub baseband: Option<String>,
+    pub bootloader_locked: Option<bool>,
+    pub verified_boot_state: Option<String>,
+    pub encryption: Option<String>,
+    pub treble_enabled: Option<bool>,
+    pub selinux: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -23,6 +37,23 @@ pub struct CpuInfo {
     pub supported_abis: Vec<String>,
     pub model: Option<String>,
     pub core_count: Option<u32>,
+    /// System-on-chip name, for example "Qualcomm SM7325".
+    #[serde(default)]
+    pub soc: Option<String>,
+    #[serde(default)]
+    pub board: Option<String>,
+    #[serde(default)]
+    pub gpu: Option<String>,
+    /// Groups of cores that share the same maximum frequency, fastest first.
+    #[serde(default)]
+    pub clusters: Vec<CpuCluster>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CpuCluster {
+    pub max_mhz: u32,
+    pub cores: u32,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -32,6 +63,8 @@ pub struct MemoryInfo {
     pub available_kb: Option<u64>,
     pub free_kb: Option<u64>,
     pub cached_kb: Option<u64>,
+    #[serde(default)]
+    pub swap_total_kb: Option<u64>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -51,6 +84,9 @@ pub struct DisplayInfo {
     pub override_size: Option<String>,
     pub physical_density: Option<u32>,
     pub override_density: Option<u32>,
+    /// Distinct refresh rates (Hz) the display supports, ascending.
+    #[serde(default)]
+    pub refresh_rates_hz: Vec<u32>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -61,6 +97,14 @@ pub struct BatteryInfo {
     pub temperature_c: Option<f32>,
     pub status: Option<String>,
     pub charging_source: Option<String>,
+    #[serde(default)]
+    pub health: Option<String>,
+    #[serde(default)]
+    pub voltage_mv: Option<u32>,
+    #[serde(default)]
+    pub technology: Option<String>,
+    #[serde(default)]
+    pub cycle_count: Option<u32>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]

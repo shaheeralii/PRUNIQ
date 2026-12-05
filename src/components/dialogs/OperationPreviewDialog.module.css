@@ -1,7 +1,7 @@
 .backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(5, 7, 10, 0.78);
+  background: var(--overlay);
   backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
@@ -149,7 +149,7 @@
 }
 
 .button {
-  padding: 7px 14px;
+  padding: var(--btn-padding);
   border: 1px solid var(--border-default);
   border-radius: var(--radius);
   background: var(--bg-surface);
@@ -168,14 +168,14 @@
 .buttonPrimary {
   background: var(--accent);
   border-color: var(--accent);
-  color: #04130d;
+  color: var(--on-accent);
   font-weight: 600;
 }
 
 .buttonPrimary:hover:not(:disabled) {
   background: var(--accent-hover);
   border-color: var(--accent-hover);
-  color: #ffffff;
+  color: var(--on-accent-hover);
 }
 
 .button:disabled {

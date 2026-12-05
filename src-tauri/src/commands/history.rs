@@ -54,7 +54,10 @@ pub fn save_app_settings(
     let saved = state.storage.save_settings(&settings)?;
     {
         let mut cache = state.cache.write().unwrap_or_else(PoisonError::into_inner);
-        cache.custom_adb_path = saved.custom_adb_path.as_deref().map(std::path::PathBuf::from);
+        cache.custom_adb_path = saved
+            .custom_adb_path
+            .as_deref()
+            .map(std::path::PathBuf::from);
         cache.resolved_adb_path = None;
     }
     Ok(saved)

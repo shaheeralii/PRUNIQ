@@ -2,30 +2,661 @@
   "schemaVersion": 1,
   "description": "Curated factual application labels for well-known Android system, Google, and OEM packages. Unknown packages always fall back honestly to their raw package identifier.",
   "entries": [
-    { "packageName": "android", "label": "Android System" },
-    { "packageName": "com.android.systemui", "label": "System UI" },
-    { "packageName": "com.android.settings", "label": "Settings" },
-    { "packageName": "com.android.phone", "label": "Phone Services" },
-    { "packageName": "com.android.providers.telephony", "label": "Phone and Messaging Storage" },
-    { "packageName": "com.android.packageinstaller", "label": "Package Installer" },
-    { "packageName": "com.android.vending", "label": "Google Play Store" },
-    { "packageName": "com.google.android.gms", "label": "Google Play services" },
-    { "packageName": "com.google.android.gsf", "label": "Google Services Framework" },
-    { "packageName": "com.google.android.youtube", "label": "YouTube" },
-    { "packageName": "com.google.android.gm", "label": "Gmail" },
-    { "packageName": "com.google.android.apps.maps", "label": "Google Maps" },
-    { "packageName": "com.google.android.apps.photos", "label": "Google Photos" },
-    { "packageName": "com.google.android.inputmethod.latin", "label": "Gboard" },
-    { "packageName": "com.android.chrome", "label": "Google Chrome" },
-    { "packageName": "com.google.android.packageinstaller", "label": "Package Installer (Google)" },
-    { "packageName": "com.sec.android.app.launcher", "label": "One UI Home" },
-    { "packageName": "com.samsung.android.bixby.agent", "label": "Bixby Voice" },
-    { "packageName": "com.samsung.android.game.gos", "label": "Game Optimizing Service" },
-    { "packageName": "com.miui.home", "label": "MIUI System Launcher" },
-    { "packageName": "com.miui.msa.global", "label": "MIUI System Ads (msa)" },
-    { "packageName": "com.facebook.katana", "label": "Facebook" },
-    { "packageName": "com.facebook.appmanager", "label": "Meta App Manager" },
-    { "packageName": "com.facebook.services", "label": "Meta Services" },
-    { "packageName": "com.facebook.system", "label": "Meta App Installer" }
+    {
+      "packageName": "android",
+      "label": "Android System"
+    },
+    {
+      "packageName": "com.android.systemui",
+      "label": "System UI"
+    },
+    {
+      "packageName": "com.android.settings",
+      "label": "Settings"
+    },
+    {
+      "packageName": "com.android.phone",
+      "label": "Phone Services"
+    },
+    {
+      "packageName": "com.android.providers.telephony",
+      "label": "Phone and Messaging Storage"
+    },
+    {
+      "packageName": "com.android.packageinstaller",
+      "label": "Package Installer"
+    },
+    {
+      "packageName": "com.android.vending",
+      "label": "Google Play Store"
+    },
+    {
+      "packageName": "com.google.android.gms",
+      "label": "Google Play services"
+    },
+    {
+      "packageName": "com.google.android.gsf",
+      "label": "Google Services Framework"
+    },
+    {
+      "packageName": "com.google.android.youtube",
+      "label": "YouTube"
+    },
+    {
+      "packageName": "com.google.android.gm",
+      "label": "Gmail"
+    },
+    {
+      "packageName": "com.google.android.apps.maps",
+      "label": "Google Maps"
+    },
+    {
+      "packageName": "com.google.android.apps.photos",
+      "label": "Google Photos"
+    },
+    {
+      "packageName": "com.google.android.inputmethod.latin",
+      "label": "Gboard"
+    },
+    {
+      "packageName": "com.android.chrome",
+      "label": "Google Chrome"
+    },
+    {
+      "packageName": "com.google.android.packageinstaller",
+      "label": "Package Installer (Google)"
+    },
+    {
+      "packageName": "com.sec.android.app.launcher",
+      "label": "One UI Home"
+    },
+    {
+      "packageName": "com.samsung.android.bixby.agent",
+      "label": "Bixby Voice"
+    },
+    {
+      "packageName": "com.samsung.android.game.gos",
+      "label": "Game Optimizing Service"
+    },
+    {
+      "packageName": "com.miui.home",
+      "label": "MIUI System Launcher"
+    },
+    {
+      "packageName": "com.miui.msa.global",
+      "label": "MIUI System Ads (msa)"
+    },
+    {
+      "packageName": "com.facebook.katana",
+      "label": "Facebook"
+    },
+    {
+      "packageName": "com.facebook.appmanager",
+      "label": "Meta App Manager"
+    },
+    {
+      "packageName": "com.facebook.services",
+      "label": "Meta Services"
+    },
+    {
+      "packageName": "com.facebook.system",
+      "label": "Meta App Installer"
+    },
+    {
+      "packageName": "com.netflix.partner.activation",
+      "label": "Netflix Activation"
+    },
+    {
+      "packageName": "com.android.egg",
+      "label": "Android Easter Egg"
+    },
+    {
+      "packageName": "com.google.android.feedback",
+      "label": "Google Feedback"
+    },
+    {
+      "packageName": "com.google.android.videos",
+      "label": "Google TV"
+    },
+    {
+      "packageName": "com.google.android.music",
+      "label": "Google Play Music"
+    },
+    {
+      "packageName": "com.google.android.apps.podcasts",
+      "label": "Google Podcasts"
+    },
+    {
+      "packageName": "com.google.android.apps.magazines",
+      "label": "Google News"
+    },
+    {
+      "packageName": "com.google.android.apps.subscriptions.red",
+      "label": "Google One"
+    },
+    {
+      "packageName": "com.google.android.apps.tachyon",
+      "label": "Google Meet"
+    },
+    {
+      "packageName": "com.google.ar.core",
+      "label": "Google Play Services for AR"
+    },
+    {
+      "packageName": "com.google.android.apps.docs",
+      "label": "Google Drive"
+    },
+    {
+      "packageName": "com.google.android.apps.docs.editors.docs",
+      "label": "Google Docs"
+    },
+    {
+      "packageName": "com.google.android.apps.docs.editors.sheets",
+      "label": "Google Sheets"
+    },
+    {
+      "packageName": "com.google.android.apps.docs.editors.slides",
+      "label": "Google Slides"
+    },
+    {
+      "packageName": "com.google.android.apps.youtube.music",
+      "label": "YouTube Music"
+    },
+    {
+      "packageName": "com.google.android.calendar",
+      "label": "Google Calendar"
+    },
+    {
+      "packageName": "com.google.android.keep",
+      "label": "Google Keep"
+    },
+    {
+      "packageName": "com.google.android.apps.nbu.files",
+      "label": "Files by Google"
+    },
+    {
+      "packageName": "com.google.android.googlequicksearchbox",
+      "label": "Google app"
+    },
+    {
+      "packageName": "com.google.android.apps.googleassistant",
+      "label": "Google Assistant"
+    },
+    {
+      "packageName": "com.google.android.apps.wellbeing",
+      "label": "Digital Wellbeing"
+    },
+    {
+      "packageName": "com.google.android.partnersetup",
+      "label": "Google Partner Setup"
+    },
+    {
+      "packageName": "com.google.android.printservice.recommendation",
+      "label": "Print Service Recommendation"
+    },
+    {
+      "packageName": "com.google.android.apps.messaging",
+      "label": "Google Messages"
+    },
+    {
+      "packageName": "com.google.android.dialer",
+      "label": "Google Phone"
+    },
+    {
+      "packageName": "com.google.android.contacts",
+      "label": "Google Contacts"
+    },
+    {
+      "packageName": "com.google.android.deskclock",
+      "label": "Google Clock"
+    },
+    {
+      "packageName": "com.google.android.projection.gearhead",
+      "label": "Android Auto"
+    },
+    {
+      "packageName": "com.android.emergency",
+      "label": "Emergency Information"
+    },
+    {
+      "packageName": "com.android.captiveportallogin",
+      "label": "Captive Portal Login"
+    },
+    {
+      "packageName": "com.android.wallpaperbackup",
+      "label": "Wallpaper Backup"
+    },
+    {
+      "packageName": "com.google.android.webview",
+      "label": "Android System WebView"
+    },
+    {
+      "packageName": "com.android.webview",
+      "label": "Android System WebView"
+    },
+    {
+      "packageName": "com.android.providers.contacts",
+      "label": "Contacts Storage"
+    },
+    {
+      "packageName": "com.android.providers.media",
+      "label": "Media Storage"
+    },
+    {
+      "packageName": "com.android.providers.media.module",
+      "label": "Media Provider Module"
+    },
+    {
+      "packageName": "com.android.providers.downloads",
+      "label": "Download Manager"
+    },
+    {
+      "packageName": "com.android.providers.calendar",
+      "label": "Calendar Storage"
+    },
+    {
+      "packageName": "com.android.bluetooth",
+      "label": "Bluetooth"
+    },
+    {
+      "packageName": "com.android.nfc",
+      "label": "NFC Service"
+    },
+    {
+      "packageName": "com.android.certinstaller",
+      "label": "Certificate Installer"
+    },
+    {
+      "packageName": "com.android.networkstack.inprocess",
+      "label": "Network Stack"
+    },
+    {
+      "packageName": "com.android.inputmethod.latin",
+      "label": "Android Keyboard (AOSP)"
+    },
+    {
+      "packageName": "com.android.launcher3",
+      "label": "Launcher3"
+    },
+    {
+      "packageName": "com.android.se",
+      "label": "Secure Element Service"
+    },
+    {
+      "packageName": "com.android.location.fused",
+      "label": "Fused Location"
+    },
+    {
+      "packageName": "com.android.externalstorage",
+      "label": "External Storage"
+    },
+    {
+      "packageName": "com.android.managedprovisioning",
+      "label": "Managed Provisioning"
+    },
+    {
+      "packageName": "com.android.providers.userdictionary",
+      "label": "User Dictionary"
+    },
+    {
+      "packageName": "com.android.cellbroadcastreceiver",
+      "label": "Emergency Alerts"
+    },
+    {
+      "packageName": "com.android.documentsui",
+      "label": "Files (system)"
+    },
+    {
+      "packageName": "com.android.mtp",
+      "label": "MTP Host"
+    },
+    {
+      "packageName": "com.google.android.apps.turbo",
+      "label": "Device Health Services"
+    },
+    {
+      "packageName": "com.samsung.android.app.spage",
+      "label": "Samsung Free"
+    },
+    {
+      "packageName": "com.samsung.android.app.tips",
+      "label": "Samsung Tips"
+    },
+    {
+      "packageName": "com.samsung.android.arzone",
+      "label": "AR Zone"
+    },
+    {
+      "packageName": "com.samsung.android.ardrawing",
+      "label": "AR Doodle"
+    },
+    {
+      "packageName": "com.samsung.android.kidsinstaller",
+      "label": "Samsung Kids installer"
+    },
+    {
+      "packageName": "com.samsung.android.visionintelligence",
+      "label": "Bixby Vision"
+    },
+    {
+      "packageName": "com.samsung.android.stickercenter",
+      "label": "Sticker Center"
+    },
+    {
+      "packageName": "com.samsung.android.rubin.app",
+      "label": "Customization Service"
+    },
+    {
+      "packageName": "com.samsung.android.mateagent",
+      "label": "Galaxy Friends agent"
+    },
+    {
+      "packageName": "com.samsung.android.bixby.wakeup",
+      "label": "Bixby Wake-up"
+    },
+    {
+      "packageName": "com.samsung.android.bixby.service",
+      "label": "Bixby Service"
+    },
+    {
+      "packageName": "com.samsung.android.game.gamehome",
+      "label": "Game Launcher"
+    },
+    {
+      "packageName": "com.samsung.android.game.gametools",
+      "label": "Game Tools"
+    },
+    {
+      "packageName": "com.samsung.android.aremoji",
+      "label": "AR Emoji"
+    },
+    {
+      "packageName": "com.samsung.android.app.watchmanagerstub",
+      "label": "Galaxy Watch Manager"
+    },
+    {
+      "packageName": "com.samsung.android.samsungpass",
+      "label": "Samsung Pass"
+    },
+    {
+      "packageName": "com.sec.android.app.sbrowser",
+      "label": "Samsung Internet"
+    },
+    {
+      "packageName": "com.samsung.android.email.provider",
+      "label": "Samsung Email"
+    },
+    {
+      "packageName": "com.samsung.android.scloud",
+      "label": "Samsung Cloud"
+    },
+    {
+      "packageName": "com.samsung.android.smartswitchassistant",
+      "label": "Smart Switch Assistant"
+    },
+    {
+      "packageName": "com.sec.android.easyMover",
+      "label": "Smart Switch"
+    },
+    {
+      "packageName": "com.samsung.android.app.sharelive",
+      "label": "Quick Share"
+    },
+    {
+      "packageName": "com.samsung.android.service.stplatform",
+      "label": "SmartThings Platform"
+    },
+    {
+      "packageName": "com.sec.android.daemonapp",
+      "label": "Samsung Weather"
+    },
+    {
+      "packageName": "com.samsung.knox.securefolder",
+      "label": "Secure Folder"
+    },
+    {
+      "packageName": "com.samsung.android.app.reminder",
+      "label": "Samsung Reminder"
+    },
+    {
+      "packageName": "com.samsung.android.app.notes",
+      "label": "Samsung Notes"
+    },
+    {
+      "packageName": "com.samsung.android.fmm",
+      "label": "Find My Mobile"
+    },
+    {
+      "packageName": "com.samsung.android.themestore",
+      "label": "Galaxy Themes"
+    },
+    {
+      "packageName": "com.samsung.android.app.galaxyfinder",
+      "label": "Finder"
+    },
+    {
+      "packageName": "com.samsung.android.lool",
+      "label": "Device Care"
+    },
+    {
+      "packageName": "com.samsung.android.forest",
+      "label": "Digital Wellbeing (Samsung)"
+    },
+    {
+      "packageName": "com.samsung.android.calendar",
+      "label": "Samsung Calendar"
+    },
+    {
+      "packageName": "com.samsung.android.messaging",
+      "label": "Samsung Messages"
+    },
+    {
+      "packageName": "com.samsung.android.dialer",
+      "label": "Samsung Phone"
+    },
+    {
+      "packageName": "com.samsung.android.app.routines",
+      "label": "Modes and Routines"
+    },
+    {
+      "packageName": "com.sec.android.app.samsungapps",
+      "label": "Galaxy Store"
+    },
+    {
+      "packageName": "com.samsung.android.honeyboard",
+      "label": "Samsung Keyboard"
+    },
+    {
+      "packageName": "com.samsung.android.incallui",
+      "label": "Samsung In-call Screen"
+    },
+    {
+      "packageName": "com.samsung.android.contacts",
+      "label": "Samsung Contacts"
+    },
+    {
+      "packageName": "com.miui.analytics",
+      "label": "MIUI Analytics"
+    },
+    {
+      "packageName": "com.miui.systemAdSolution",
+      "label": "System Ad Solution"
+    },
+    {
+      "packageName": "com.miui.bugreport",
+      "label": "Bug Report"
+    },
+    {
+      "packageName": "com.xiaomi.mipicks",
+      "label": "GetApps"
+    },
+    {
+      "packageName": "com.miui.hybrid",
+      "label": "Quick Apps"
+    },
+    {
+      "packageName": "com.miui.yellowpage",
+      "label": "Yellow Pages"
+    },
+    {
+      "packageName": "com.miui.player",
+      "label": "Mi Music"
+    },
+    {
+      "packageName": "com.miui.videoplayer",
+      "label": "Mi Video"
+    },
+    {
+      "packageName": "com.xiaomi.glgm",
+      "label": "Games"
+    },
+    {
+      "packageName": "com.mi.globalbrowser",
+      "label": "Mi Browser"
+    },
+    {
+      "packageName": "com.miui.android.fashiongallery",
+      "label": "Wallpaper Carousel"
+    },
+    {
+      "packageName": "com.miui.cit",
+      "label": "CIT (hardware test)"
+    },
+    {
+      "packageName": "com.miui.contentcatcher",
+      "label": "Content Catcher"
+    },
+    {
+      "packageName": "com.miui.catcherpatch",
+      "label": "Catcher Patch"
+    },
+    {
+      "packageName": "com.miui.smsextra",
+      "label": "SMS Extra"
+    },
+    {
+      "packageName": "com.miui.personalassistant",
+      "label": "App Vault"
+    },
+    {
+      "packageName": "com.mi.android.globalminusscreen",
+      "label": "App Vault (global)"
+    },
+    {
+      "packageName": "com.miui.touchassistant",
+      "label": "Quick Ball"
+    },
+    {
+      "packageName": "com.miui.miservice",
+      "label": "Services & feedback"
+    },
+    {
+      "packageName": "com.miui.daemon",
+      "label": "MIUI Daemon"
+    },
+    {
+      "packageName": "com.xiaomi.payment",
+      "label": "Mi Payment"
+    },
+    {
+      "packageName": "com.mipay.wallet.in",
+      "label": "Mi Pay"
+    },
+    {
+      "packageName": "com.miui.cleaner",
+      "label": "Cleaner"
+    },
+    {
+      "packageName": "com.miui.notes",
+      "label": "Notes"
+    },
+    {
+      "packageName": "com.miui.weather2",
+      "label": "Weather"
+    },
+    {
+      "packageName": "com.miui.compass",
+      "label": "Compass"
+    },
+    {
+      "packageName": "com.miui.calculator",
+      "label": "Calculator"
+    },
+    {
+      "packageName": "com.miui.screenrecorder",
+      "label": "Screen Recorder"
+    },
+    {
+      "packageName": "com.xiaomi.scanner",
+      "label": "Scanner"
+    },
+    {
+      "packageName": "com.miui.fm",
+      "label": "FM Radio"
+    },
+    {
+      "packageName": "com.miui.backup",
+      "label": "Backup"
+    },
+    {
+      "packageName": "com.miui.cloudservice",
+      "label": "Mi Cloud"
+    },
+    {
+      "packageName": "com.miui.cloudbackup",
+      "label": "Mi Cloud Backup"
+    },
+    {
+      "packageName": "com.miui.gallery",
+      "label": "Gallery"
+    },
+    {
+      "packageName": "com.android.thememanager",
+      "label": "Themes"
+    },
+    {
+      "packageName": "com.xiaomi.account",
+      "label": "Xiaomi Account"
+    },
+    {
+      "packageName": "com.xiaomi.market",
+      "label": "Xiaomi App Store"
+    },
+    {
+      "packageName": "com.miui.mishare.connectivity",
+      "label": "Mi Share"
+    },
+    {
+      "packageName": "com.milink.service",
+      "label": "Mi Link"
+    },
+    {
+      "packageName": "com.xiaomi.gamecenter.sdk.service",
+      "label": "Game Center service"
+    },
+    {
+      "packageName": "com.miui.phrase",
+      "label": "Phrases"
+    },
+    {
+      "packageName": "com.xiaomi.joyose",
+      "label": "Joyose"
+    },
+    {
+      "packageName": "com.miui.miwallpaper",
+      "label": "MIUI Wallpaper"
+    },
+    {
+      "packageName": "com.miui.securitycenter",
+      "label": "Security"
+    },
+    {
+      "packageName": "com.xiaomi.xmsf",
+      "label": "Xiaomi Service Framework"
+    },
+    {
+      "packageName": "com.miui.global.packageinstaller",
+      "label": "Package Installer (MIUI)"
+    }
   ]
 }

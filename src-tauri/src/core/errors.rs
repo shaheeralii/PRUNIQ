@@ -9,6 +9,12 @@ pub enum AdtError {
     #[error("Configured ADB path is invalid or does not point to a file: {path}")]
     InvalidAdbPath { path: String },
 
+    #[error("Could not download the Android platform-tools: {message}")]
+    ToolDownloadFailed { message: String },
+
+    #[error("Could not set up the Android platform-tools: {message}")]
+    ToolInstallFailed { message: String },
+
     #[error("Invalid device serial: {reason}")]
     InvalidDeviceSerial { reason: String },
 
@@ -30,13 +36,17 @@ pub enum AdtError {
     #[error("Explicit user confirmation is required before executing package modifications.")]
     ConfirmationRequired,
 
-    #[error("An explicit Android user ID must be selected before executing package modifications.")]
+    #[error(
+        "An explicit Android user ID must be selected before executing package modifications."
+    )]
     UserIdRequired,
 
     #[error("Device '{serial}' was not found in the list of connected devices.")]
     DeviceNotFound { serial: String },
 
-    #[error("Device '{serial}' is unauthorized. Accept the USB debugging RSA prompt on the phone.")]
+    #[error(
+        "Device '{serial}' is unauthorized. Accept the USB debugging RSA prompt on the phone."
+    )]
     DeviceUnauthorized { serial: String },
 
     #[error("Device '{serial}' is offline. Reconnect the USB cable or toggle USB debugging.")]
@@ -81,6 +91,8 @@ impl AdtError {
         match self {
             Self::AdbNotFound => "adb_not_found",
             Self::InvalidAdbPath { .. } => "invalid_adb_path",
+            Self::ToolDownloadFailed { .. } => "tool_download_failed",
+            Self::ToolInstallFailed { .. } => "tool_install_failed",
             Self::InvalidDeviceSerial { .. } => "invalid_device_serial",
             Self::InvalidPackageName { .. } => "invalid_package_name",
             Self::RuleValidation { .. } => "rule_validation",
@@ -105,10 +117,16 @@ impl AdtError {
     pub const fn guidance(&self) -> Option<&'static str> {
         match self {
             Self::AdbNotFound => Some(
-                "Install Android SDK Platform-Tools and add it to PATH, or provide the full path to adb.exe.",
+                "Let PRUNIQ download the official Android platform-tools, or provide the full path to an existing adb.exe.",
             ),
             Self::InvalidAdbPath { .. } => Some(
                 "Verify the path points directly to the adb executable file (for example, C:\\platform-tools\\adb.exe).",
+            ),
+            Self::ToolDownloadFailed { .. } => Some(
+                "Check your internet connection and try again, or install Android SDK Platform-Tools yourself and point PRUNIQ to adb.exe.",
+            ),
+            Self::ToolInstallFailed { .. } => Some(
+                "Close other programs that use ADB, then try again. You can also install Android SDK Platform-Tools yourself and point PRUNIQ to adb.exe.",
             ),
             Self::InvalidPackageName { .. } => Some(
                 "Provide a valid Android package identifier such as com.example.app or android.",

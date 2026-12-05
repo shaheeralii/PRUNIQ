@@ -8,7 +8,7 @@ pub const SUPPORTED_SCHEMA_VERSION: u32 = 1;
 
 const EMBEDDED_RULES_JSON: &str = include_str!("../../../data/package-rules/rules.json");
 
-/// Loads and validates the version-controlled offline package-rule JSON bundled with ADT.
+/// Loads and validates the version-controlled offline package-rule JSON bundled with PRUNIQ.
 pub fn load_embedded_rule_database() -> Result<RuleDatabaseFile, AdtError> {
     parse_and_validate_rule_database(EMBEDDED_RULES_JSON)
 }
@@ -115,11 +115,7 @@ fn validate_rule(rule: &PackageRule, seen_ids: &mut HashSet<String>) -> Result<(
                 message: format!("rule '{id}' is marked verified without lastVerifiedDate"),
             });
         }
-        if rule
-            .reviewer
-            .as_deref()
-            .is_none_or(|r| r.trim().is_empty())
-        {
+        if rule.reviewer.as_deref().is_none_or(|r| r.trim().is_empty()) {
             return Err(AdtError::RuleValidation {
                 message: format!("rule '{id}' is marked verified without reviewer"),
             });
@@ -130,9 +126,7 @@ fn validate_rule(rule: &PackageRule, seen_ids: &mut HashSet<String>) -> Result<(
 }
 
 fn validate_evidence(rule_id: &str, idx: usize, ev: &RuleEvidence) -> Result<(), AdtError> {
-    if ev.source_references.is_empty()
-        || ev.source_references.iter().any(|s| s.trim().is_empty())
-    {
+    if ev.source_references.is_empty() || ev.source_references.iter().any(|s| s.trim().is_empty()) {
         return Err(AdtError::RuleValidation {
             message: format!(
                 "rule '{rule_id}' evidence[{idx}] must include at least one non-empty sourceReference"
@@ -141,9 +135,7 @@ fn validate_evidence(rule_id: &str, idx: usize, ev: &RuleEvidence) -> Result<(),
     }
     if ev.device_model_or_codename.trim().is_empty() {
         return Err(AdtError::RuleValidation {
-            message: format!(
-                "rule '{rule_id}' evidence[{idx}] must include deviceModelOrCodename"
-            ),
+            message: format!("rule '{rule_id}' evidence[{idx}] must include deviceModelOrCodename"),
         });
     }
     if ev.android_version.trim().is_empty() {
@@ -174,10 +166,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn loads_embedded_empty_database_validly() {
+    fn loads_embedded_database_validly() {
         let db = load_embedded_rule_database().expect("embedded rules.json must validate");
         assert_eq!(db.schema_version, 1);
-        assert!(db.rules.is_empty());
+        assert!(!db.rules.is_empty());
+        // Every embedded rule must have a unique, non-empty id.
+        let ids: HashSet<&str> = db.rules.iter().map(|r| r.id.as_str()).collect();
+        assert_eq!(ids.len(), db.rules.len());
     }
 
     #[test]

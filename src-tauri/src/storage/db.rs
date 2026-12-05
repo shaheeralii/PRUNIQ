@@ -19,7 +19,7 @@ use crate::storage::models::{AppSettings, DeviceRecord};
 const MIGRATION_0001: &str = include_str!("../../migrations/0001_initial.sql");
 const LATEST_MIGRATION_VERSION: i64 = 1;
 
-/// Local SQLite storage manager for ADT devices (random local UUIDs, zero raw serials),
+/// Local SQLite storage manager for PRUNIQ devices (random local UUIDs, zero raw serials),
 /// package cache, immutable baseline & pre-operation snapshots, operation history, and settings.
 pub struct Storage {
     conn: Mutex<Connection>,
@@ -365,14 +365,14 @@ impl Storage {
         let mut map: HashMap<String, PackageSnapshotStatus> = HashMap::new();
         for row in rows {
             let snap = row.map_err(map_db_err)?;
-            let entry = map
-                .entry(snap.package_name.clone())
-                .or_insert_with(|| PackageSnapshotStatus {
-                    package_name: snap.package_name.clone(),
-                    baseline: None,
-                    latest_pre_operation: None,
-                    pre_operation_count: 0,
-                });
+            let entry =
+                map.entry(snap.package_name.clone())
+                    .or_insert_with(|| PackageSnapshotStatus {
+                        package_name: snap.package_name.clone(),
+                        baseline: None,
+                        latest_pre_operation: None,
+                        pre_operation_count: 0,
+                    });
 
             match snap.snapshot_type {
                 SnapshotType::InitialBaseline => entry.baseline = Some(snap),
@@ -662,9 +662,11 @@ fn run_migrations(conn: &Connection) -> Result<(), AdtError> {
     .map_err(map_db_err)?;
 
     let current: i64 = conn
-        .query_row("SELECT COALESCE(MAX(version), 0) FROM schema_migrations", [], |row| {
-            row.get(0)
-        })
+        .query_row(
+            "SELECT COALESCE(MAX(version), 0) FROM schema_migrations",
+            [],
+            |row| row.get(0),
+        )
         .map_err(map_db_err)?;
 
     if current < LATEST_MIGRATION_VERSION {
@@ -846,7 +848,14 @@ mod tests {
         assert_eq!(storage.current_schema_version().expect("version"), 1);
 
         let device = storage
-            .upsert_device_profile(None, Some("samsung"), Some("SM-A528B"), Some("a52sxq"), Some("14"), Some(34))
+            .upsert_device_profile(
+                None,
+                Some("samsung"),
+                Some("SM-A528B"),
+                Some("a52sxq"),
+                Some("14"),
+                Some(34),
+            )
             .expect("device profile");
 
         let initial = CapturedPackageState {
@@ -863,20 +872,47 @@ mod tests {
         };
 
         let first_base = storage
-            .capture_baseline_if_absent(&device.device_id, 0, "com.example.app", &initial, Some("14"))
+            .capture_baseline_if_absent(
+                &device.device_id,
+                0,
+                "com.example.app",
+                &initial,
+                Some("14"),
+            )
             .expect("first baseline");
         let second_base = storage
-            .capture_baseline_if_absent(&device.device_id, 0, "com.example.app", &after_disable, Some("14"))
+            .capture_baseline_if_absent(
+                &device.device_id,
+                0,
+                "com.example.app",
+                &after_disable,
+                Some("14"),
+            )
             .expect("second baseline");
 
         assert_eq!(first_base.snapshot_id, second_base.snapshot_id);
-        assert_eq!(second_base.configured_state, ConfiguredPackageState::Default);
+        assert_eq!(
+            second_base.configured_state,
+            ConfiguredPackageState::Default
+        );
 
         storage
-            .record_pre_operation(&device.device_id, 0, "com.example.app", &initial, Some("14"))
+            .record_pre_operation(
+                &device.device_id,
+                0,
+                "com.example.app",
+                &initial,
+                Some("14"),
+            )
             .expect("pre 1");
         storage
-            .record_pre_operation(&device.device_id, 0, "com.example.app", &after_disable, Some("14"))
+            .record_pre_operation(
+                &device.device_id,
+                0,
+                "com.example.app",
+                &after_disable,
+                Some("14"),
+            )
             .expect("pre 2");
 
         let statuses = storage
@@ -885,7 +921,10 @@ mod tests {
         let st = statuses.get("com.example.app").expect("status entry");
         assert_eq!(st.pre_operation_count, 2);
         assert_eq!(
-            st.latest_pre_operation.as_ref().expect("latest pre").configured_state,
+            st.latest_pre_operation
+                .as_ref()
+                .expect("latest pre")
+                .configured_state,
             ConfiguredPackageState::DisabledUser
         );
     }

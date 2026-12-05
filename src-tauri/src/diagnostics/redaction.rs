@@ -28,7 +28,9 @@ fn redact_path_segment(input: &str, marker: &str, sep: char) -> String {
         let after = &rest[prefix_end..];
 
         let seg_end = after
-            .find(|c: char| c == sep || c == '/' || c == '\\' || c.is_whitespace() || c == '\'' || c == '"')
+            .find(|c: char| {
+                c == sep || c == '/' || c == '\\' || c.is_whitespace() || c == '\'' || c == '"'
+            })
             .unwrap_or(after.len());
 
         if seg_end > 0 {

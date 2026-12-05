@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 pub enum AdbSource {
     Custom,
     Path,
+    AppManaged,
     NotFound,
 }
 

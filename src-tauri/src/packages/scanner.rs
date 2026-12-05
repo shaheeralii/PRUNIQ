@@ -120,8 +120,12 @@ pub async fn scan_installed_packages<R: ProcessRunner>(
     for (package_name, apk_path) in apk_by_pkg {
         let in_system = system_set.contains(&package_name);
         let in_third_party = third_party_set.contains(&package_name);
-        let classification =
-            categorize_package(&package_name, apk_path.as_deref(), in_system, in_third_party);
+        let classification = categorize_package(
+            &package_name,
+            apk_path.as_deref(),
+            in_system,
+            in_third_party,
+        );
 
         let effective_state = if disabled_set.contains(&package_name) {
             disabled_count += 1;

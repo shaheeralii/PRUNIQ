@@ -86,9 +86,11 @@ pub fn parse_dumpsys_meminfo(stdout: &str, max_processes: usize) -> DumpsysMemin
         }
     }
 
-    summary
-        .top_processes
-        .sort_by(|a, b| b.pss_kb.cmp(&a.pss_kb).then_with(|| a.process_name.cmp(&b.process_name)));
+    summary.top_processes.sort_by(|a, b| {
+        b.pss_kb
+            .cmp(&a.pss_kb)
+            .then_with(|| a.process_name.cmp(&b.process_name))
+    });
     summary.top_processes.truncate(max_processes);
     summary
 }

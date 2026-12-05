@@ -11,12 +11,16 @@ use crate::core::models::{AdbDevice, AdbVersionInfo};
 pub const DEFAULT_ADB_TIMEOUT: Duration = Duration::from_secs(10);
 pub const BULK_SCAN_ADB_TIMEOUT: Duration = Duration::from_secs(25);
 pub const MUTATION_ADB_TIMEOUT: Duration = Duration::from_secs(15);
+pub const SERVER_START_TIMEOUT: Duration = Duration::from_secs(20);
+const DEVICE_LIST_ATTEMPTS: usize = 3;
+const DEFAULT_STARTUP_RETRY_DELAY: Duration = Duration::from_millis(800);
 
 /// Stateless ADB service generic over `ProcessRunner`.
 /// Keeps read-only execution separated from guarded Phase 4 mutating commands.
 pub struct AdbService<R: ProcessRunner> {
     runner: R,
     timeout: Duration,
+    startup_retry_delay: Duration,
 }
 
 impl<R: ProcessRunner> AdbService<R> {
@@ -24,11 +28,22 @@ impl<R: ProcessRunner> AdbService<R> {
         Self {
             runner,
             timeout: DEFAULT_ADB_TIMEOUT,
+            startup_retry_delay: DEFAULT_STARTUP_RETRY_DELAY,
         }
     }
 
     pub fn with_timeout(runner: R, timeout: Duration) -> Self {
-        Self { runner, timeout }
+        Self {
+            runner,
+            timeout,
+            startup_retry_delay: DEFAULT_STARTUP_RETRY_DELAY,
+        }
+    }
+
+    /// Overrides the pause between ADB server start attempts (tests use zero).
+    pub fn with_startup_retry_delay(mut self, delay: Duration) -> Self {
+        self.startup_retry_delay = delay;
+        self
     }
 
     pub fn runner(&self) -> &R {
@@ -104,6 +119,84 @@ impl<R: ProcessRunner> AdbService<R> {
             .execute_read_only(adb_path, &AdbReadOnlyCommand::DevicesLong)
             .await?;
         parse_devices_long(&output.stdout)
+    }
+
+    /// Starts the ADB server before it is needed. On a fresh Windows boot the first
+    /// `adb devices` call can fail while the server is still starting, so this makes up to
+    /// two attempts. Failures are not reported here: the following command surfaces any
+    /// real problem with its own, more specific error.
+    pub async fn ensure_server_running(&self, adb_path: &Path) {
+        for attempt in 0..2 {
+            match self
+                .execute_read_only_with_timeout(
+                    adb_path,
+                    &AdbReadOnlyCommand::StartServer,
+                    SERVER_START_TIMEOUT,
+                )
+                .await
+            {
+                Ok(_) | Err(AdtError::AdbNotFound) => return,
+                Err(_) if attempt == 0 => tokio::time::sleep(self.startup_retry_delay).await,
+                Err(_) => {}
+            }
+        }
+    }
+
+    /// Lists devices after making sure the ADB server is up, retrying while the server is
+    /// still starting. Real problems (missing ADB, permissions, parse errors) are returned
+    /// immediately.
+    pub async fn list_devices_resilient(
+        &self,
+        adb_path: &Path,
+    ) -> Result<Vec<AdbDevice>, AdtError> {
+        self.ensure_server_running(adb_path).await;
+
+        let mut attempt = 1;
+        loop {
+            match self.list_devices(adb_path).await {
+                Ok(devices) => return Ok(devices),
+                Err(err) if attempt < DEVICE_LIST_ATTEMPTS && is_transient_server_error(&err) => {
+                    attempt += 1;
+                    tokio::time::sleep(self.startup_retry_delay).await;
+                }
+                Err(err) => return Err(err),
+            }
+        }
+    }
+
+    /// Stops and restarts the ADB server, then lists devices. Fixes most "device offline"
+    /// and "cannot connect to daemon" situations.
+    pub async fn restart_server(&self, adb_path: &Path) -> Result<Vec<AdbDevice>, AdtError> {
+        // A failing kill-server just means no server was running.
+        let _ = self
+            .execute_read_only_with_timeout(
+                adb_path,
+                &AdbReadOnlyCommand::KillServer,
+                SERVER_START_TIMEOUT,
+            )
+            .await;
+        tokio::time::sleep(self.startup_retry_delay).await;
+        self.list_devices_resilient(adb_path).await
+    }
+}
+
+/// True for failures that usually disappear once the ADB server has finished starting.
+fn is_transient_server_error(err: &AdtError) -> bool {
+    match err {
+        AdtError::Timeout { .. } => true,
+        AdtError::ProcessFailed { stderr, .. } => {
+            let lower = stderr.to_ascii_lowercase();
+            [
+                "daemon not running",
+                "cannot connect to daemon",
+                "could not read ok from adb server",
+                "failed to start daemon",
+                "server didn't ack",
+            ]
+            .iter()
+            .any(|needle| lower.contains(needle))
+        }
+        _ => false,
     }
 }
 

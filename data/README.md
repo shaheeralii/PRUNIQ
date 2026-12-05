@@ -26,7 +26,7 @@ If any future third-party dataset or excerpt is explicitly approved for inclusio
 
 When redistributing or adapting original material from `data/package-rules/` or `data/app-catalog/` under CC-BY-4.0:
 
-1. **Credit the project:** Attribute **PRUNIQ — Android Debloating Toolkit (Copyright © 2026 Syed Shaheer Ali)** and link to `https://github.com/shaheeralii/PRUNIQ`.
+1. **Credit the project:** Attribute **PRUNIQ (Copyright © 2026 Syed Shaheer Ali)** and link to `https://github.com/shaheeralii/PRUNIQ`.
 2. **Link the license:** Include a copy of or link to the CC-BY-4.0 license (`https://creativecommons.org/licenses/by/4.0/`).
 3. **Indicate changes:** Clearly note any added, removed, or modified rules, risk classifications, compatibility ranges, or evidence entries, and distinguish downstream edits from upstream verified entries.
 4. **No implied endorsement:** Do not imply that PRUNIQ or its contributors endorse your redistribution or modified classifications.
